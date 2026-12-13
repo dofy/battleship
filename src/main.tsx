@@ -16,8 +16,8 @@ if (!root) throw new Error('Application root was not found')
 const app = createRoot(root)
 
 async function start() {
-  if (!navigator.onLine) throw new Error('Offline')
   if (cloudGame) await refreshPlayer()
+  else if (!navigator.onLine) throw new Error('Offline')
   app.render(
     <StrictMode>
       <BrowserRouter>
@@ -31,16 +31,22 @@ async function start() {
 void start().catch(() => {
   const retry = () => window.location.reload()
   window.addEventListener('online', retry, { once: true })
+  const message = navigator.onLine
+    ? tr(
+        'Unable to start your player session. Please try again in a moment.',
+        '暂时无法启动玩家会话，请稍后重试。',
+      )
+    : tr(
+        'You’re offline. Both live battles and computer games need a connection. We’ll retry when you’re back online.',
+        '当前已离线。好友对战和人机对战都需要联网，恢复网络后将自动重试。',
+      )
   app.render(
     <div className="flex min-h-dvh flex-col bg-zinc-950 text-zinc-100">
       <main className="m-auto flex max-w-md flex-col items-center gap-4 p-6 text-center">
         <Anchor className="size-10 text-sky-400" aria-hidden="true" />
         <h1 className="text-2xl font-bold">{tr('Battleship', '海战')}</h1>
         <p className="text-zinc-300" role="status">
-          {tr(
-            'Unable to connect. Both live battles and computer games need a connection. We’ll retry when you’re back online.',
-            '暂时无法连接。好友对战和人机对战都需要联网，恢复网络后将自动重试。',
-          )}
+          {message}
         </p>
         <button
           type="button"
