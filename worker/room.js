@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { checkBattleSocket } from './game-session.js'
 import {
   createPlayerState,
   toSnapshot,
@@ -61,6 +62,7 @@ export class BattleRoom extends DurableObject {
       ...room.players.map((p) => p?.disconnectDeadline),
       room.cleanupAt,
       room.pendingResult || room.closing ? Date.now() + 1000 : null,
+      this.signedInSockets(room).length ? Date.now() + GRACE : null,
     ].filter(Number.isFinite)
     if (deadlines.length)
       await this.ctx.storage.setAlarm(Math.min(...deadlines))
@@ -123,6 +125,8 @@ export class BattleRoom extends DurableObject {
       id,
       player,
       subject: req.headers.get('X-Subject') || null,
+      expires: Number(req.headers.get('X-Session-Expiry')),
+      startedAt: Number(req.headers.get('X-Session-Started')),
     })
     this.ctx.acceptWebSocket(server, [id])
     if (!this.load()) {
@@ -132,6 +136,12 @@ export class BattleRoom extends DurableObject {
   }
   ws(p) {
     return p?.socketId ? this.ctx.getWebSockets(p.socketId)[0] : null
+  }
+  signedInSockets(room) {
+    return room.players.flatMap((p) => {
+      const ws = p?.connected && this.ws(p)
+      return ws?.readyState === 1 && ws.deserializeAttachment()?.subject ? [ws] : []
+    })
   }
   emit(room, event, data) {
     for (const p of room.players)
@@ -327,6 +337,9 @@ export class BattleRoom extends DurableObject {
         room = this.load()
       if (!room || room.closing)
         return fail(ws, 'ROOM_NOT_FOUND', 'This room no longer exists.')
+      if (!(await checkBattleSocket(this.env, ws))) return
+      await Promise.all(this.signedInSockets(room).filter((socket) => socket !== ws)
+        .map((socket) => checkBattleSocket(this.env, socket)))
       if (event === 'room:join') return this.join(ws, room, data, peer)
       const p = room.players.find((p) => p?.socketId === peer.id && p.connected)
       if (!p) return
@@ -440,6 +453,9 @@ export class BattleRoom extends DurableObject {
       if (!room) return
       if (room.closing || (room.cleanupAt && room.cleanupAt <= Date.now()))
         return this.closeRoom(room)
+      const checked = await Promise.all(this.signedInSockets(room)
+        .map((socket) => checkBattleSocket(this.env, socket)))
+      if (checked.includes(false)) return
       await this.flushResult(room)
       const departed = room.players.find(
         (p) => p?.disconnectDeadline && p.disconnectDeadline <= Date.now(),

@@ -15,6 +15,8 @@ export const shipLabel = (name: string) => tr(name, shipNames[name] ?? name)
 // Both the Cloudflare and Socket.IO transports send English diagnostics.
 const diagnostics: Record<string, string> = {
   'Unable to start your player session': '无法启动玩家会话。',
+  'Account session ended. Please sign in again': '账号会话已结束，请重新登录。',
+  'Unable to verify your account. Try again': '暂时无法验证账号，请重试。',
   'This room no longer exists': '房间已不存在。',
   'This battle is open in another window': '此对局已在另一个窗口打开。',
   'Unable to contact the lobby': '无法连接到大厅。',

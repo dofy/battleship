@@ -59,6 +59,12 @@ export class CloudSocket {
     ws.onclose = ({ code: status }) => {
       if (this.socket !== ws) return
       this.socket = null
+      if (status === 4003) {
+        this.room = ''
+        this.connected = false
+        this.notify('room:closed', { message: 'Account session ended. Please sign in again.' })
+        return
+      }
       if (status === 4004) {
         this.notify('error', {
           code: 'ROOM_NOT_FOUND',
