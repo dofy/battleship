@@ -9,7 +9,6 @@ import { getSocket } from '../lib/socket'
 import type { GameSocket } from '../lib/socket'
 import type { GameMode, LobbyRoom, SocketErrorPayload } from '../shared/types'
 import LobbyTable from '../components/LobbyTable'
-import GameVersion from '../components/GameVersion'
 import { useToast } from '../components/ToastProvider'
 import { useLocalStats } from '../hooks/useLocalStats'
 import { getOrCreatePlayerId } from '../lib/playerIdentity'
@@ -163,7 +162,6 @@ export default function HomePage() {
       <header className="lobby-bar flex flex-wrap items-center gap-3 border-b border-zinc-800 px-4 py-3 sm:px-6">
         <Anchor className="size-6 text-sky-400" aria-hidden="true" />
         <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">{tr('BATTLESHIP', '海战')}</h1>
-        <GameVersion />
         <span className="hidden text-sm text-zinc-400 lg:inline">{tr('Fleet Action · Live 1v1', '舰队对决 · 实时 1 对 1')}</span>
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
           <Preferences />

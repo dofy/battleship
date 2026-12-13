@@ -24,6 +24,26 @@ button, input {
   outline-offset: 2px;
 }
 
+.install-app {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  background: var(--color-zinc-900);
+  color: var(--color-sky-300);
+  cursor: pointer;
+}
+
+.install-app:hover {
+  background: var(--color-zinc-800);
+}
+
+.install-help {
+  flex-basis: 100%;
+}
+
 .scrollbar-none {
   -ms-overflow-style: none;
   scrollbar-width: none;
