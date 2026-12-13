@@ -131,6 +131,7 @@ export default function RoomPage() {
     }
 
     const onRoomJoined = ({ roomState: nextState }: { roomState: RoomSnapshot }) => {
+      setConnectionState('connected')
       setFatalError('')
       setRoomClosed(false)
       setRoomState(nextState)

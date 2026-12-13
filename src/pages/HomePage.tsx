@@ -1,3 +1,4 @@
+import { cloudGame, cloudPlayer, refreshPlayer } from '../lib/cloudPlayer'
 import { useState, useEffect, useRef } from 'react'
 import { Anchor, Bot, Plus, RefreshCw, Users } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -24,7 +25,12 @@ export default function HomePage() {
   const [battleMode, setBattleMode] = useState<GameMode>('online')
   const [invalidField, setInvalidField] = useState('')
   const [pendingAction, setPendingAction] = useState('')
-  const { stats } = useLocalStats()
+  const { stats: localStats } = useLocalStats()
+  const [account, setAccount] = useState(cloudPlayer)
+  useEffect(() => {
+    if (cloudGame) void refreshPlayer().then(setAccount).catch(() => {})
+  }, [])
+  const stats = account?.stats ?? localStats
   const showToast = useToast()
   const socketRef = useRef<GameSocket | null>(null)
   const callsignRef = useRef<HTMLInputElement | null>(null)
@@ -152,6 +158,10 @@ export default function HomePage() {
         <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">BATTLESHIP</h1>
         <GameVersion />
         <span className="hidden text-sm text-zinc-400 sm:inline">Fleet Action · Live 1v1</span>
+        {cloudGame && <div className="ml-auto flex items-center gap-3 text-sm">
+          {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">Sign out</button></form></>
+            : <a className="text-sky-300 underline" href="/auth/login">Sign in / Register</a>}
+        </div>}
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
@@ -183,7 +193,7 @@ export default function HomePage() {
             </div>
 
             <div className="border-t border-zinc-800 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">Combat record</div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{account?.name ? 'Account combat record' : 'Device combat record'}</div>
               <div className="grid grid-cols-3 divide-x divide-zinc-700 text-center">
                 <div className="px-2 text-sm">
                   <span className="block whitespace-nowrap text-xs text-zinc-400">Wins</span>

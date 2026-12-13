@@ -1,3 +1,4 @@
+import { cloudPlayer } from '../lib/cloudPlayer'
 import { useCallback, useState } from 'react'
 
 const KEY = 'battleship_stats'
@@ -27,6 +28,7 @@ export function useLocalStats() {
   const [stats, setStats] = useState<LocalStats>(readStats)
 
   const recordWin = useCallback(() => {
+    if (cloudPlayer()?.name) return
     const current = readStats()
     const next = { ...current, wins: current.wins + 1 }
     localStorage.setItem(KEY, JSON.stringify(next))
@@ -34,6 +36,7 @@ export function useLocalStats() {
   }, [])
 
   const recordLoss = useCallback(() => {
+    if (cloudPlayer()?.name) return
     const current = readStats()
     const next = { ...current, losses: current.losses + 1 }
     localStorage.setItem(KEY, JSON.stringify(next))

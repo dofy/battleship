@@ -15,7 +15,7 @@ Sound general quarters, deploy your fleet in secret, and trade fire across enemy
 3. For an online battle, send your friend the invite link or six-character room code.
 4. Deploy your fleet from the tactical control panel and open fire.
 
-No account or installation is required. The command deck adapts to desktop, tablet, and phone screens.
+Guests can play immediately. Choose **Sign in / Register** to use your Yahaha account and keep future battle results across devices. The command deck adapts to desktop, tablet, and phone screens.
 
 ## How to win
 
@@ -47,7 +47,7 @@ Ships can be placed horizontally or vertically, but they cannot overlap or exten
 - Prefer extra protection against misclicks? Turn on shot confirmation above the enemy grid, then click the same coordinate again to confirm.
 - If your connection drops briefly, the game will try to return you to the same battle.
 
-After the battle, both captains can vote for an immediate rematch. Your win and loss record stays in your current browser.
+After the battle, both captains can vote for an immediate rematch. Guest results stay in this browser. Signed-in results are recorded by the game server and follow the account across devices. Your earlier guest record remains available when you sign out.
 
 In a computer battle, Admiral CPU searches the ocean and follows up around a successful hit. A rematch starts as soon as you request one.
 
@@ -79,3 +79,12 @@ pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000), then fight the computer or invite another captain.
+
+
+## Cloudflare deployment
+
+The production frontend uses Workers Static Assets. Each room runs in a SQLite-backed Durable Object. The room stores its board, reconnect deadlines and turn alarms. The lobby, active seats and signed-in combat records use D1. The Yahaha account center handles registration, password recovery and single sign-on.
+
+Use `pnpm build:cf` for the Cloudflare build and `pnpm dev:cf` for the local Worker runtime. Set `BATTLESHIP_D1_ID` to the game database ID. Run `pnpm exec cf d1 migrations apply "$BATTLESHIP_D1_ID" --local` to initialize a local database and `pnpm deploy:cf` to publish to the configured account. Production callbacks use the exact HTTPS URL in the account center's client registry.
+
+Production traffic uses the Worker route on battleship.yahaha.net. The more specific /socket.io/* route continues to the Railway origin for browsers loaded before the cutover. Removing only the Worker route restores the Railway frontend. Keep the game D1 and Durable Objects for existing Cloudflare records.

@@ -1,3 +1,4 @@
+import { cloudGame, refreshPlayer } from './lib/cloudPlayer'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -9,12 +10,20 @@ const root = document.getElementById('root')
 
 if (!root) throw new Error('Application root was not found')
 
-createRoot(root).render(
-  <StrictMode>
-    <BrowserRouter>
-      <ToastProvider>
-        <App />
-      </ToastProvider>
-    </BrowserRouter>
-  </StrictMode>,
-)
+const app = createRoot(root)
+
+async function start() {
+  if (cloudGame) await refreshPlayer()
+  app.render(
+    <StrictMode>
+      <BrowserRouter>
+        <ToastProvider>
+          <App />
+        </ToastProvider>
+      </BrowserRouter>
+    </StrictMode>,
+  )
+}
+void start().catch(() => {
+  root.textContent = 'Unable to start the session. Reload to retry.'
+})
