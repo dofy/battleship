@@ -20,7 +20,7 @@ import { chooseComputerTarget } from '../src/server/computerPlayer.ts'
 const GRACE = 30000
 const send = (ws, event, data) => {
   try {
-    ws?.send(JSON.stringify({ event, data }))
+    if (ws?.readyState === 1) ws.send(JSON.stringify({ event, data }))
   } catch {
     /* A close event reconciles the seat. */
   }
@@ -142,6 +142,10 @@ export class BattleRoom extends DurableObject {
       const ws = p?.connected && this.ws(p)
       return ws?.readyState === 1 && ws.deserializeAttachment()?.subject ? [ws] : []
     })
+  }
+  checkSignedInSockets(room, except) {
+    return Promise.all(this.signedInSockets(room).filter((socket) => socket !== except)
+      .map((socket) => checkBattleSocket(this.env, socket)))
   }
   emit(room, event, data) {
     for (const p of room.players)
@@ -338,8 +342,7 @@ export class BattleRoom extends DurableObject {
       if (!room || room.closing)
         return fail(ws, 'ROOM_NOT_FOUND', 'This room no longer exists.')
       if (!(await checkBattleSocket(this.env, ws))) return
-      await Promise.all(this.signedInSockets(room).filter((socket) => socket !== ws)
-        .map((socket) => checkBattleSocket(this.env, socket)))
+      await this.checkSignedInSockets(room, ws)
       if (event === 'room:join') return this.join(ws, room, data, peer)
       const p = room.players.find((p) => p?.socketId === peer.id && p.connected)
       if (!p) return
@@ -436,6 +439,7 @@ export class BattleRoom extends DurableObject {
         await this.env.DB.prepare('UPDATE rooms SET public=0 WHERE id=?')
           .bind(room.id)
           .run()
+      await this.checkSignedInSockets(room, ws)
       this.emit(room, 'player:disconnect', {
         nickname: p.nickname,
         temporary: true,
@@ -453,8 +457,7 @@ export class BattleRoom extends DurableObject {
       if (!room) return
       if (room.closing || (room.cleanupAt && room.cleanupAt <= Date.now()))
         return this.closeRoom(room)
-      const checked = await Promise.all(this.signedInSockets(room)
-        .map((socket) => checkBattleSocket(this.env, socket)))
+      const checked = await this.checkSignedInSockets(room)
       if (checked.includes(false)) return
       await this.flushResult(room)
       const departed = room.players.find(
