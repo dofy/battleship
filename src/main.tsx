@@ -1,3 +1,4 @@
+import { tr } from './lib/language'
 import { cloudGame, refreshPlayer } from './lib/cloudPlayer'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -25,5 +26,5 @@ async function start() {
   )
 }
 void start().catch(() => {
-  root.textContent = 'Unable to start the session. Reload to retry.'
+  root.textContent = tr('Unable to start the session. Reload to retry.', '无法启动会话，请刷新页面重试。')
 })

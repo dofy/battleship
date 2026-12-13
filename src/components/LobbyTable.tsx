@@ -1,3 +1,4 @@
+import { tr } from '../lib/language'
 import type { LobbyRoom } from '../shared/types'
 import { Button } from './ui/button'
 
@@ -11,7 +12,7 @@ export default function LobbyTable({ rooms, onJoin }: LobbyTableProps) {
     return (
       <div className="flex flex-col items-center justify-center py-8 text-zinc-400">
         <div className="mb-1.5 text-3xl" aria-hidden="true">🌊</div>
-        <p className="text-sm">No open challenges on the horizon</p>
+        <p className="text-sm">{tr('No open challenges on the horizon', '暂时没有公开对局')}</p>
       </div>
     )
   }
@@ -24,11 +25,11 @@ export default function LobbyTable({ rooms, onJoin }: LobbyTableProps) {
             <span className="ml-2 font-mono text-xs tracking-widest text-zinc-400">{r.id}</span>
           </div>
           <div className="flex items-center justify-between gap-3 min-[440px]:justify-end">
-            <span className="whitespace-nowrap text-xs text-emerald-500">● Waiting</span>
+            <span className="whitespace-nowrap text-xs text-emerald-500">{tr('● Waiting', '● 等待加入')}</span>
             <Button
               onClick={() => onJoin(r.id)}
             >
-              Join
+              {tr('Join', '加入')}
             </Button>
           </div>
         </div>
