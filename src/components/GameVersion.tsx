@@ -1,16 +1,11 @@
 import { tr } from '../lib/language'
-interface GameVersionProps {
-  className?: string
-}
-
-export default function GameVersion({ className = '' }: GameVersionProps) {
-
+export default function GameVersion() {
   return (
-    <span
-      aria-label={tr('Game version ', '游戏版本 ')+__GAME_VERSION__}
-      className={`font-mono text-[10px] tracking-wide text-zinc-500 ${className}`}
+    <samp
+      aria-label={tr('Game version ', '游戏版本 ') + __GAME_VERSION__}
+      className="rounded-md bg-zinc-900 px-1.5 py-0.5 font-mono text-xs text-zinc-300"
     >
       v{__GAME_VERSION__}
-    </span>
+    </samp>
   )
 }

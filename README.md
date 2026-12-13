@@ -86,6 +86,14 @@ The status line reports the result of each turn.
 - On a phone, swipe sideways through the fleet list during deployment.
 - Private battles do not appear in the open lobby. Join them with a room code or invite link.
 
+## Install the app
+
+Open the site online and choose **Install app** when available, or use your browser’s install menu. On iPhone and iPad, choose **Share → Add to Home Screen**.
+
+After the first online visit, you can reopen the lobby or a room link while offline. The app shows a retry screen and reconnects when the network returns. Both live matches and Admiral CPU run on the server.
+
+The production build caches only the public app files. Account responses, room data and sign-in redirects stay out of the service worker cache. Close all open app windows and tabs to activate a waiting update. The footer displays the release version from `package.json` alongside the Seven copyright and [Yahaha](https://yahaha.net/) credit.
+
 ## Play locally
 
 Use Node.js 22 or newer with pnpm 10. The development server runs the Vite client and Socket.IO server together.

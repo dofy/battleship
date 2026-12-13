@@ -13,7 +13,6 @@ import Board from '../components/Board'
 import type { AttackMarker } from '../components/Board'
 import ShipPlacer from '../components/ShipPlacer'
 import GameStats from '../components/GameStats'
-import GameVersion from '../components/GameVersion'
 import GameOverOverlay from '../components/GameOverOverlay'
 import LeaveBattleDialog from '../components/LeaveBattleDialog'
 import { useToast } from '../components/ToastProvider'
@@ -469,7 +468,6 @@ export default function RoomPage() {
         <div className="flex items-center gap-3">
           <Anchor className="size-5 text-sky-400" aria-hidden="true" />
           <span className="hidden font-mono font-bold tracking-widest text-zinc-100 min-[480px]:inline">{tr('BATTLESHIP', '海战')}</span>
-          <GameVersion />
         </div>
         <Preferences />
         <div className="flex items-center gap-2 sm:gap-3">
