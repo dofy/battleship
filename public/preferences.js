@@ -25,14 +25,14 @@
   apply()
   media.addEventListener('change', apply)
   window.addEventListener('languagechange', apply)
-  document.addEventListener('change', (e) => {
+  document.addEventListener('yahaha-select', (e) => {
     const input = e.target
-    if (!(input instanceof HTMLSelectElement)) return
+    if (!(input instanceof HTMLButtonElement)) return
     const key = input.dataset.preference
-    if (!Object.hasOwn(allowed, key) || !allowed[key].includes(input.value)) return
-    root.dataset[key] = input.value
+    if (!Object.hasOwn(allowed, key) || !allowed[key].includes(e.detail)) return
+    root.dataset[key] = e.detail
     try {
-      localStorage.setItem('yahaha.' + key, input.value)
+      localStorage.setItem('yahaha.' + key, e.detail)
     } catch {}
     apply()
   })
