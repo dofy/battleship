@@ -87,6 +87,8 @@ Open a pull request against `main`. GitHub Actions runs type checks, tests, a Cl
 
 After a merge, Cloudflare Workers Builds installs the locked dependencies, runs `pnpm typecheck`, `pnpm test` and `pnpm build:cf`, then publishes that build with `pnpm exec cf deploy --prebuilt`. A failed check in this production build stops the deployment. Other branches do not deploy. Keep `BATTLESHIP_D1_ID` in the production build settings. Apply any production D1 migrations separately.
 
+To verify a release, open the new `main` commit on GitHub and look for the `Workers Builds: battleship-game` check. Match the commit SHA to the production build in Cloudflare. If the check is missing, confirm that the [Cloudflare Workers and Pages GitHub App](https://github.com/settings/installations) has access to `dofy/battleship`.
+
 ### Local builds and manual deployment
 
 The production frontend uses Workers Static Assets. Each room runs in a SQLite-backed Durable Object. The room stores its board, reconnect deadlines and turn alarms. The lobby, active seats and signed-in combat records use D1. The Yahaha account center handles registration, password recovery and single sign-on.
