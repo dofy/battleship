@@ -255,7 +255,6 @@ html[data-color="dark"] .text-zinc-600 { color: #a1aab8; }
 @media(max-width: 820px) {
   .display-settings label { padding: 0; }
   .display-settings label span { display: none; }
-  .account-links { margin-left: auto; }
 }
 @media(max-width: 540px) {
   .room-bar, .lobby-bar { gap: 6px; padding-inline: 12px; }
@@ -267,6 +266,5 @@ html[data-color="dark"] .text-zinc-600 { color: #a1aab8; }
 }
 @media(max-width: 380px) {
   .room-bar button { padding-inline: 8px; }
-  .lobby-bar:lang(en) .account-links { flex-basis: 100%; justify-content: flex-end; }
   .board-shell { --cell-size: calc((100vw - 4rem) / 10); }
 }

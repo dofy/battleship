@@ -165,11 +165,13 @@ export default function HomePage() {
         <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">{tr('BATTLESHIP', '海战')}</h1>
         <GameVersion />
         <span className="hidden text-sm text-zinc-400 lg:inline">{tr('Fleet Action · Live 1v1', '舰队对决 · 实时 1 对 1')}</span>
-        <Preferences />
-        {cloudGame && <div className="account-links flex items-center gap-3 text-sm">
-          {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">{tr('Sign out', '退出登录')}</button></form></>
-            : <a className="text-sky-300 underline" href="/auth/login">{tr('Sign in / Register', '登录 / 注册')}</a>}
-        </div>}
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
+          <Preferences />
+          {cloudGame && <div className="account-links flex items-center gap-3 text-sm">
+            {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">{tr('Sign out', '退出登录')}</button></form></>
+              : <a className="text-sky-300 underline" href="/auth/login">{tr('Sign in / Register', '登录 / 注册')}</a>}
+          </div>}
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
