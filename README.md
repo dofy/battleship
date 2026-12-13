@@ -83,6 +83,12 @@ Open [http://localhost:3000](http://localhost:3000), then fight the computer or 
 
 ## Cloudflare deployment
 
+Open a pull request against `main`. GitHub Actions runs type checks, tests, a Cloudflare build and a deployment dry run with a placeholder D1 ID. You can merge your own pull request without another review. Direct pushes to `main` are blocked.
+
+After a merge, Cloudflare Workers Builds installs the locked dependencies, runs `pnpm typecheck`, `pnpm test` and `pnpm build:cf`, then publishes that build with `pnpm exec cf deploy --prebuilt`. A failed check in this production build stops the deployment. Other branches do not deploy. Keep `BATTLESHIP_D1_ID` in the production build settings. Apply any production D1 migrations separately.
+
+### Local builds and manual deployment
+
 The production frontend uses Workers Static Assets. Each room runs in a SQLite-backed Durable Object. The room stores its board, reconnect deadlines and turn alarms. The lobby, active seats and signed-in combat records use D1. The Yahaha account center handles registration, password recovery and single sign-on.
 
 Use `pnpm build:cf` for the Cloudflare build and `pnpm dev:cf` for the local Worker runtime. Set `BATTLESHIP_D1_ID` to the game database ID. Run `pnpm exec cf d1 migrations apply "$BATTLESHIP_D1_ID" --local` to initialize a local database and `pnpm deploy:cf` to publish to the configured account. Production callbacks use the exact HTTPS URL in the account center's client registry.
