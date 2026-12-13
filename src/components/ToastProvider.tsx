@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext } from 'react'
+import { usePreferences } from '../hooks/usePreferences'
+import { serverMessage, tr } from '../lib/language'
+import { createContext, useCallback, useContext, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Toaster, toast } from 'sonner'
 
@@ -21,8 +23,12 @@ export function useToast() {
 }
 
 export default function ToastProvider({ children }: { children: ReactNode }) {
+  const { color, lang } = usePreferences()
+  useEffect(() => {
+    toast.dismiss()
+  }, [lang])
   const showToast = useCallback<ShowToast>(({ title, description, variant = 'error' }) => {
-    const options = { description, duration: 5000 }
+    const options = { description: serverMessage(description), duration: 5000 }
     if (variant === 'error') toast.error(title, options)
     else toast.info(title, options)
   }, [])
@@ -31,16 +37,18 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={showToast}>
       {children}
       <Toaster
-        theme="dark"
+        theme={color}
         position="top-right"
         closeButton
         visibleToasts={3}
         toastOptions={{
+          closeButtonAriaLabel: tr('Close', '关闭'),
           classNames: {
             toast: 'battle-toast !border-zinc-700 !bg-zinc-900 !pr-10 !text-zinc-100 !shadow-2xl',
             title: '!font-semibold !text-zinc-100',
             description: '!text-zinc-300',
-            closeButton: '!left-auto !right-2 !top-2 !translate-x-0 !translate-y-0 !border-zinc-700 !bg-zinc-800 !text-zinc-300 hover:!bg-zinc-700',
+            closeButton:
+              '!left-auto !right-2 !top-2 !translate-x-0 !translate-y-0 !border-zinc-700 !bg-zinc-800 !text-zinc-300 hover:!bg-zinc-700',
           },
         }}
       />

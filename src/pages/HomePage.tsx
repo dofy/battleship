@@ -1,3 +1,6 @@
+import Preferences from '../components/Preferences'
+import { usePreferences } from '../hooks/usePreferences'
+import { tr } from '../lib/language'
 import { cloudGame, cloudPlayer, refreshPlayer } from '../lib/cloudPlayer'
 import { useState, useEffect, useRef } from 'react'
 import { Anchor, Bot, Plus, RefreshCw, Users } from 'lucide-react'
@@ -17,6 +20,10 @@ import { Input } from '../components/ui/input'
 import { Switch } from '../components/ui/switch'
 
 export default function HomePage() {
+  const { lang } = usePreferences()
+  useEffect(() => {
+    document.title = tr('⚓ Battleship', '⚓ 海战')
+  }, [lang])
   const navigate = useNavigate()
   const [nickname, setNickname] = useState('')
   const [roomCode, setRoomCode] = useState('')
@@ -37,7 +44,7 @@ export default function HomePage() {
   const roomCodeRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
-    document.title = '⚓ Battleship'
+
 
     try {
       const saved = localStorage.getItem('battleship_nickname')
@@ -55,8 +62,8 @@ export default function HomePage() {
     const onError      = ({ message }: SocketErrorPayload) => {
       setPendingAction('')
       showToast({
-        title: 'Unable to continue',
-        description: message || 'Check the room details and try again.',
+        title: tr('Unable to continue', '操作未完成'),
+        description: message || tr('Check the room details and try again.', '请检查房间信息后重试。'),
       })
     }
 
@@ -105,8 +112,8 @@ export default function HomePage() {
     setInvalidField('callsign')
     callsignRef.current?.focus()
     showToast({
-      title: 'Enter a callsign first',
-      description: action === 'creating' ? 'Required to create a battle.' : 'Required to join a battle.',
+      title: tr('Enter a callsign first', '请先填写代号'),
+      description: action === 'creating' ? tr('Required to create a battle.', '创建对局前需要填写代号。') : tr('Required to join a battle.', '加入对局前需要填写代号。'),
     })
     return false
   }
@@ -131,8 +138,8 @@ export default function HomePage() {
       setInvalidField('roomCode')
       roomCodeRef.current?.focus()
       showToast({
-        title: 'Room code incomplete',
-        description: 'Enter all six characters.',
+        title: tr('Room code incomplete', '房间码不完整'),
+        description: tr('Enter all six characters.', '请输入全部六位字符。'),
       })
       return
     }
@@ -153,27 +160,28 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
       {/* Header */}
-      <header className="flex items-center gap-3 border-b border-zinc-800 px-4 py-3 sm:px-6">
+      <header className="lobby-bar flex flex-wrap items-center gap-3 border-b border-zinc-800 px-4 py-3 sm:px-6">
         <Anchor className="size-6 text-sky-400" aria-hidden="true" />
-        <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">BATTLESHIP</h1>
+        <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">{tr('BATTLESHIP', '海战')}</h1>
         <GameVersion />
-        <span className="hidden text-sm text-zinc-400 sm:inline">Fleet Action · Live 1v1</span>
-        {cloudGame && <div className="ml-auto flex items-center gap-3 text-sm">
-          {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">Sign out</button></form></>
-            : <a className="text-sky-300 underline" href="/auth/login">Sign in / Register</a>}
+        <span className="hidden text-sm text-zinc-400 lg:inline">{tr('Fleet Action · Live 1v1', '舰队对决 · 实时 1 对 1')}</span>
+        <Preferences />
+        {cloudGame && <div className="account-links flex items-center gap-3 text-sm">
+          {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">{tr('Sign out', '退出登录')}</button></form></>
+            : <a className="text-sky-300 underline" href="/auth/login">{tr('Sign in / Register', '登录 / 注册')}</a>}
         </div>}
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
+      <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
         {/* Identity rail — persistent, but secondary to starting a battle. */}
         <Card className="mb-6 border-zinc-700" aria-labelledby="player-identity-heading">
           <CardContent className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_17rem] sm:items-end sm:gap-6 sm:p-5">
             <div className="max-w-md">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <label id="player-identity-heading" htmlFor="callsign" className="text-xs font-bold uppercase tracking-widest text-sky-400">
-                  Your callsign
+                  {tr('Your callsign', '你的代号')}
                 </label>
-                <span className="whitespace-nowrap text-[11px] text-zinc-500">Auto-saved</span>
+                <span className="whitespace-nowrap text-[11px] text-zinc-500">{tr('Auto-saved', '自动保存')}</span>
               </div>
               <Input
                 ref={callsignRef}
@@ -184,7 +192,7 @@ export default function HomePage() {
                 onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                 aria-invalid={invalidField === 'callsign'}
                 className="bg-zinc-800"
-                placeholder="How other captains see you"
+                placeholder={tr('How other captains see you', '其他玩家看到的名字')}
                 maxLength={24}
                 autoComplete="off"
                 autoCapitalize="off"
@@ -193,18 +201,18 @@ export default function HomePage() {
             </div>
 
             <div className="border-t border-zinc-800 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{account?.name ? 'Account combat record' : 'Device combat record'}</div>
+              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{account?.name ? tr('Account combat record', '账号战绩') : tr('Device combat record', '本机战绩')}</div>
               <div className="grid grid-cols-3 divide-x divide-zinc-700 text-center">
                 <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">Wins</span>
+                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Wins', '胜场')}</span>
                   <span className="mt-0.5 block font-mono text-zinc-200">{stats.wins}</span>
                 </div>
                 <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">Losses</span>
+                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Losses', '负场')}</span>
                   <span className="mt-0.5 block font-mono text-zinc-200">{stats.losses}</span>
                 </div>
                 <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">Win rate</span>
+                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Win rate', '胜率')}</span>
                   <span className="mt-0.5 block font-mono font-bold text-sky-400">{winRate}%</span>
                 </div>
               </div>
@@ -219,12 +227,12 @@ export default function HomePage() {
               <section aria-labelledby="create-battle-heading">
                 <div className="mb-4">
                   <h2 id="create-battle-heading" className="text-sm font-bold uppercase tracking-widest text-sky-400">
-                    Start a battle
+                    {tr('Start a battle', '开始对战')}
                   </h2>
-                  <p className="mt-1 text-sm text-zinc-500">Choose your opponent and take command.</p>
+                  <p className="mt-1 text-sm text-zinc-500">{tr('Choose your opponent and take command.', '选择你的对手，指挥舰队出战。')}</p>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Battle mode">
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label={tr('Battle mode', '对战模式')}>
                   <Button
                     variant={battleMode === 'computer' ? 'tactical' : 'outline'}
                     aria-pressed={battleMode === 'computer'}
@@ -232,7 +240,7 @@ export default function HomePage() {
                     className={battleMode === 'computer' ? 'border-sky-500' : ''}
                   >
                     <Bot className="size-4" aria-hidden="true" />
-                    Computer
+                    {tr('Computer', '人机对战')}
                   </Button>
                   <Button
                     variant={battleMode === 'online' ? 'tactical' : 'outline'}
@@ -241,7 +249,7 @@ export default function HomePage() {
                     className={battleMode === 'online' ? 'border-sky-500' : ''}
                   >
                     <Users className="size-4" aria-hidden="true" />
-                    Online
+                    {tr('Online', '在线对战')}
                   </Button>
                 </div>
 
@@ -253,8 +261,8 @@ export default function HomePage() {
                       onCheckedChange={setIsPublic}
                     />
                     <span className="min-w-0">
-                      <span className="block">Public room</span>
-                      <span className="block text-xs text-zinc-500">Listed for other captains to join</span>
+                      <span className="block">{tr('Public room', '公开房间')}</span>
+                      <span className="block text-xs text-zinc-500">{tr('Listed for other captains to join', '其他玩家可以在大厅看到并加入')}</span>
                     </span>
                   </label>
                 )}
@@ -269,8 +277,8 @@ export default function HomePage() {
                     ? <Bot className="size-4" aria-hidden="true" />
                     : <Plus className="size-4" aria-hidden="true" />}
                   {pendingAction === 'create'
-                    ? 'STARTING BATTLE...'
-                    : battleMode === 'computer' ? 'START VS COMPUTER' : 'CREATE ONLINE ROOM'}
+                    ? tr('STARTING BATTLE...', '正在准备对局…')
+                    : battleMode === 'computer' ? tr('START VS COMPUTER', '挑战电脑') : tr('CREATE ONLINE ROOM', '创建在线房间')}
                 </Button>
               </section>
             </CardContent>
@@ -281,9 +289,9 @@ export default function HomePage() {
             <section aria-labelledby="join-battle-heading">
               <div className="mb-3">
                 <h2 id="join-battle-heading" className="text-sm font-bold uppercase tracking-widest text-sky-400">
-                  Join a battle
+                  {tr('Join a battle', '加入对战')}
                 </h2>
-                <p className="mt-1 text-sm text-zinc-500">Enter an invite code or answer an open challenge.</p>
+                <p className="mt-1 text-sm text-zinc-500">{tr('Enter an invite code or answer an open challenge.', '输入邀请码，或加入下方的公开房间。')}</p>
               </div>
               <div className="flex gap-2">
                 <Input
@@ -296,7 +304,7 @@ export default function HomePage() {
                     if (invalidField === 'roomCode') setInvalidField('')
                   }}
                   onKeyDown={e => e.key === 'Enter' && handleJoin()}
-                  placeholder="6-character room code"
+                  placeholder={tr('6-character room code', '六位房间码')}
                   maxLength={6}
                   aria-invalid={invalidField === 'roomCode'}
                   className="min-w-0 flex-1 bg-zinc-800 font-mono uppercase tracking-widest"
@@ -309,21 +317,21 @@ export default function HomePage() {
                   disabled={!!pendingAction}
                   className="border-sky-800 px-5 text-sky-300 hover:border-sky-600 hover:bg-sky-950"
                 >
-                  {pendingAction === 'join' ? 'Joining...' : 'Join'}
+                  {pendingAction === 'join' ? tr('Joining...', '正在加入…') : tr('Join', '加入')}
                 </Button>
               </div>
             </section>
 
             <section aria-labelledby="open-battles-heading">
               <div className="mb-3 flex items-center justify-between">
-                <h2 id="open-battles-heading" className="text-sm font-bold uppercase tracking-widest text-zinc-300">Open battles</h2>
+                <h2 id="open-battles-heading" className="text-sm font-bold uppercase tracking-widest text-zinc-300">{tr('Open battles', '公开对局')}</h2>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => socketRef.current?.emit('room:list')}
                 >
                   <RefreshCw className="size-4" aria-hidden="true" />
-                  Refresh
+                  {tr('Refresh', '刷新')}
                 </Button>
               </div>
               <LobbyTable rooms={rooms} onJoin={handleJoin} />

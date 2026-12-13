@@ -1,3 +1,4 @@
+import { tr } from '../lib/language'
 import { useEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
 import type { GameResultState } from '../shared/types'
@@ -153,11 +154,11 @@ export default function GameOverOverlay({ result, onDismiss }: GameOverOverlayPr
 
           {isWin ? (
             <div id="battle-result-title" className="gold font-mono text-4xl font-normal tracking-[0.32em] text-yellow-400 sm:text-5xl">
-              VICTORY
+              {tr('VICTORY', '胜利')}
             </div>
           ) : (
             <div id="battle-result-title" className="font-mono text-4xl font-normal tracking-[0.32em] text-zinc-300 sm:text-5xl">
-              DEFEAT
+              {tr('DEFEAT', '战败')}
             </div>
           )}
 
@@ -167,7 +168,7 @@ export default function GameOverOverlay({ result, onDismiss }: GameOverOverlayPr
             variant="outline"
             className="mt-6 bg-zinc-900/80 font-mono font-normal tracking-widest"
           >
-            Continue
+            {tr('Continue', '继续')}
           </Button>
         </div>
       </div>

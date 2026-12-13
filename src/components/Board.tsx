@@ -1,3 +1,4 @@
+import { tr } from '../lib/language'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { Crosshair } from 'lucide-react'
@@ -203,7 +204,7 @@ function Board({
             <div key={col} className="column-label text-center text-xs text-zinc-400 font-mono">{col}</div>
           ))}
         </div>
-        <div role="grid" aria-label={label || 'Battleship grid'}>
+        <div role="grid" aria-label={label || tr('Battleship grid', '海战棋盘')}>
           {board.map((row, rowIndex) => (
             <div key={rowIndex} role="row" className="flex items-center">
               <div aria-hidden="true" className="w-6 sm:w-7 text-xs text-zinc-400 text-right pr-1 font-mono">
@@ -218,7 +219,7 @@ function Board({
                 const isSelected = selectedCell?.row === rowIndex && selectedCell?.col === colIndex
                 const isPending = pendingCell?.row === rowIndex && pendingCell?.col === colIndex
                 const isHighlighted = isSelected || isPending
-                const cellLabel = `${coordinateLabel(rowIndex, colIndex)}, ${cell.attacked ? (cell.hasShip ? 'hit' : 'miss') : isPending ? 'shot fired; awaiting result' : isSelected ? 'target locked; activate again to fire' : 'not attacked'}`
+                const cellLabel = `${coordinateLabel(rowIndex, colIndex)}, ${cell.attacked ? (cell.hasShip ? tr('hit', '命中') : tr('miss', '未命中')) : isPending ? tr('shot fired; awaiting result', '已开火，等待结果') : isSelected ? tr('target locked; activate again to fire', '已锁定，再次选择即可开火') : tr('not attacked', '尚未攻击')}`
                 const content = (
                   <>
                     {shipVisual && (

@@ -1,3 +1,4 @@
+import { tr } from './lib/language'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import HomePage from './pages/HomePage'
@@ -9,7 +10,7 @@ function RouteFallback() {
     <main className="flex min-h-screen items-center justify-center bg-zinc-950 text-zinc-100">
       <div className="space-y-3 text-center" role="status">
         <div className="text-3xl" aria-hidden="true">⚓</div>
-        <p className="tracking-widest text-zinc-400">CHARTING COURSE…</p>
+        <p className="tracking-widest text-zinc-400">{tr('CHARTING COURSE…', '正在准备航线…')}</p>
       </div>
     </main>
   )

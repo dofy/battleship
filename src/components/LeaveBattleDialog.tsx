@@ -1,3 +1,4 @@
+import { tr } from '../lib/language'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { Button } from './ui/button'
 
@@ -25,10 +26,10 @@ export default function LeaveBattleDialog({
             </div>
             <div>
               <AlertDialog.Title className="text-lg font-bold text-zinc-100">
-                Forfeit this battle?
+                {tr('Forfeit this battle?', '确认认输？')}
               </AlertDialog.Title>
               <AlertDialog.Description className="mt-1.5 text-sm leading-6 text-zinc-300">
-                {opponentName || 'Your opponent'} will win and this room will close. This cannot be undone.
+                {opponentName || tr('Your opponent', '对手')} {tr('will win and this room will close. This cannot be undone.', '将获胜，房间也会随之关闭。此操作无法撤销。')}
               </AlertDialog.Description>
             </div>
           </div>
@@ -39,7 +40,7 @@ export default function LeaveBattleDialog({
                 autoFocus
                 variant="secondary"
               >
-                Keep playing
+                {tr('Keep playing', '继续对战')}
               </Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
@@ -48,7 +49,7 @@ export default function LeaveBattleDialog({
                 variant="destructive"
                 className="border-red-600 bg-red-700 text-white hover:bg-red-600"
               >
-                Forfeit battle
+                {tr('Forfeit battle', '确认认输')}
               </Button>
             </AlertDialog.Action>
           </div>

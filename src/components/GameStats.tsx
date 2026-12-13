@@ -1,3 +1,4 @@
+import { shipLabel, tr } from '../lib/language'
 import { SHIPS } from '../shared/shipUtils'
 import type { RoomSnapshot } from '../shared/types'
 
@@ -16,7 +17,7 @@ export default function GameStats({ roomState, myId, sunkShipIds = [] }: GameSta
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm">
       {/* Enemy fleet silhouettes */}
       <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-xs text-sky-400 uppercase tracking-widest whitespace-nowrap">Enemy Fleet</span>
+        <span className="text-xs text-sky-400 uppercase tracking-widest whitespace-nowrap">{tr('Enemy Fleet', '敌方舰队')}</span>
         <div className="flex gap-2 flex-wrap">
           {SHIPS.map((s) => {
             const isSunk = sunkShipIds.includes(s.id)
@@ -24,8 +25,8 @@ export default function GameStats({ roomState, myId, sunkShipIds = [] }: GameSta
               <div
                 key={s.id}
                 className={`flex gap-px items-center ${isSunk ? 'opacity-40' : ''}`}
-                title={`${s.name}${isSunk ? ' (sunk)' : ''}`}
-                aria-label={`${s.name}, ${isSunk ? 'sunk' : 'afloat'}`}
+                title={`${shipLabel(s.name)}${isSunk ? tr(' (sunk)', '（已击沉）') : ''}`}
+                aria-label={`${shipLabel(s.name)}, ${isSunk ? tr('sunk', '已击沉') : tr('afloat', '未击沉')}`}
               >
                 {Array.from({ length: s.size }, (_, k) => (
                   <div
@@ -46,10 +47,10 @@ export default function GameStats({ roomState, myId, sunkShipIds = [] }: GameSta
       {/* Stats */}
       <div className="flex gap-4 text-zinc-400">
         <span>
-          Shots <span className="text-zinc-200 font-mono ml-1">{myAttackCount}</span>
+          {tr('Shots', '射击次数')} <span className="text-zinc-200 font-mono ml-1">{myAttackCount}</span>
         </span>
         <span>
-          Sunk <span className="text-red-400 font-mono ml-1">{sunkShipIds.length}/{SHIPS.length}</span>
+          {tr('Sunk', '已击沉')} <span className="text-red-400 font-mono ml-1">{sunkShipIds.length}/{SHIPS.length}</span>
         </span>
       </div>
     </div>

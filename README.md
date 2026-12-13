@@ -1,12 +1,18 @@
-# ⚓ Battleship
+<p align="center"><img src="public/favicon.svg" width="72" alt=""></p>
+<h1 align="center">Battleship</h1>
+<p align="center">A turn-based game for two captains. Invite a friend or play against Admiral CPU.</p>
+<p align="center">
+  <a href="https://battleship.yahaha.net/"><b>Play Battleship</b></a> ·
+  <a href="#start-a-battle">Quick start</a> ·
+  <a href="#play-locally">Development</a> ·
+  <a href="https://auth.yahaha.net/">Yahaha Accounts</a>
+</p>
 
-A fast, responsive fleet action against a friend or a computer captain.
+[![Battleship in dark mode with both ocean grids visible](docs/images/battleship-gameplay.png)](https://battleship.yahaha.net/)
 
-Sound general quarters, deploy your fleet in secret, and trade fire across enemy waters. Find and sink every opposing ship before your own fleet is sent to the bottom.
-
-**[Play Battleship](https://battleship.yahaha.net)** · Current release `v2.1.2`
-
-![Battleship v2.1.2 battle showing detailed overhead ships, target grid, and naval command interface](docs/images/battleship-gameplay.png)
+| Board | Fleet | Opponents | Languages |
+| :---: | :---: | :---: | :---: |
+| 10 × 10 | 5 ships | Computer or live 1v1 | English and Simplified Chinese |
 
 ## Start a battle
 
@@ -17,9 +23,20 @@ Sound general quarters, deploy your fleet in secret, and trade fire across enemy
 
 Guests can play immediately. Choose **Sign in / Register** to use your Yahaha account and keep future battle results across devices. The command deck adapts to desktop, tablet, and phone screens.
 
+### Language and appearance
+
+The first visit follows your browser language and system appearance. Use the language and theme icons in the lobby or in a room to choose English, Simplified Chinese, System, Light or Dark. You can switch mid-game and keep your fleet, callsign and room. Preferences stay in this browser on this site.
+
+<details>
+<summary>Preview the light theme</summary>
+
+![Battleship lobby in light mode](docs/images/daylight.png)
+
+</details>
+
 ## How to win
 
-Each captain secretly places five ships across a 10 × 10 ocean grid. During battle, take turns choosing a coordinate in enemy waters:
+Each captain secretly places five ships across a 10 × 10 ocean grid. During battle, take turns choosing a coordinate in enemy waters.
 
 - **Miss** — the shot lands in open water.
 - **Hit** — the shot strikes part of a ship.
@@ -53,12 +70,12 @@ In a computer battle, Admiral CPU searches the ocean and follows up around a suc
 
 ## Signals from the bridge
 
-The bridge crew keeps reports short when the guns open:
+The status line reports the result of each turn.
 
 - **General quarters** — all hands prepare for battle.
 - **Fire at will** — choose any untouched sector and open fire.
 - **Direct hit** — your shot struck an enemy ship.
-- **Shot fell wide** — open water; adjust your aim.
+- **Shot fell wide** — your shot landed in open water.
 - **Target locked** — with shot confirmation enabled, choose the same sector again to fire.
 - **Sent to the bottom** — the enemy fleet has been destroyed.
 
@@ -71,10 +88,12 @@ The bridge crew keeps reports short when the guns open:
 
 ## Play locally
 
-To run a battle on your own computer:
+Use Node.js 22 or newer with pnpm 10. The development server runs the Vite client and Socket.IO server together.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm test
 pnpm dev
 ```
 
@@ -98,3 +117,7 @@ Use `pnpm build:cf` for the Cloudflare build and `pnpm dev:cf` for the local Wor
 The `battleship.yahaha.net/*` route sends production traffic directly to the `battleship-game` Worker. The proxied DNS record uses Cloudflare's [originless configuration](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/#originless-setups). Keep the Worker route active. To roll back a release, restore a compatible Worker version and keep the existing D1 and Durable Object bindings.
 
 Browsers running the old Socket.IO client receive HTTP 410. Reload the page to use the current WebSocket client.
+
+## More from Yahaha
+
+Explore the other games that share the account center. [Chess Sprout](https://chess.yahaha.net/) teaches international chess. [Xiangqi Sprout](https://xiangqi.yahaha.net/) covers Chinese chess, including traditional game records.

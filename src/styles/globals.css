@@ -6,7 +6,8 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light dark;
+  background: var(--color-zinc-950);
 }
 
 body {
@@ -167,4 +168,105 @@ button, input {
   .battle-dialog-overlay, .battle-dialog-content {
     animation: none;
   }
+}
+
+/* Reuse the same Tailwind utilities for the daylight chart and the night watch. */
+html[data-color="light"] {
+  --color-zinc-950: #eef4f9;
+  --color-zinc-900: #ffffff;
+  --color-zinc-800: #dbe7f2;
+  --color-zinc-700: #b2c7d8;
+  --color-zinc-600: #536a81;
+  --color-zinc-500: #506980;
+  --color-zinc-400: #435e78;
+  --color-zinc-300: #354f68;
+  --color-zinc-200: #213e5a;
+  --color-zinc-100: #102d48;
+  --color-sky-950: #e0f2ff;
+  --color-sky-900: #c9eaff;
+  --color-sky-800: #225d87;
+  --color-sky-700: #07689d;
+  --color-sky-600: #0674a8;
+  --color-sky-500: #1283b9;
+  --color-sky-400: #066799;
+  --color-sky-300: #095d8d;
+  --color-sky-200: #084e79;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #067452;
+  --color-red-950: #fff0ed;
+  --color-red-900: #fecaca;
+  --color-red-800: #d55346;
+  --color-red-400: #ad3023;
+  --color-red-300: #a3251e;
+  --color-red-100: #801515;
+  --color-orange-950: #ffe5c8;
+  --color-orange-300: #943808;
+  --color-amber-950: #fff5d9;
+  --color-amber-300: #a15b02;
+  --color-amber-200: #7d4702;
+  --color-teal-950: #ddf7f4;
+  --color-teal-200: #09675f;
+}
+html[data-color="light"] .board-cell.bg-zinc-900 {
+  background-color: #f7fbff;
+  border-color: #c4d7e6;
+}
+html[data-color="light"] button.board-cell.cursor-crosshair:hover {
+  background-color: #d3efff;
+  border-color: #1283b9;
+}
+html[data-color="light"] .miss-ring { border-color: #1283b9; }
+html[data-color="dark"] .text-zinc-500,
+html[data-color="dark"] .text-zinc-600 { color: #a1aab8; }
+
+.display-settings {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.display-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  gap: 7px;
+  color: var(--color-zinc-200);
+  background: var(--color-zinc-900);
+  border: 1px solid var(--color-zinc-700);
+  border-radius: 9px;
+  font-size: 13px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+}
+.display-settings label:hover { border-color: var(--color-sky-500); }
+.display-settings label:focus-within { outline: 2px solid var(--color-sky-400); outline-offset: 2px; }
+.display-settings select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.account-links span { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:lang(zh) { font-variant-numeric: tabular-nums; }
+@media(max-width: 820px) {
+  .display-settings label { padding: 0; }
+  .display-settings label span { display: none; }
+  .account-links { margin-left: auto; }
+}
+@media(max-width: 540px) {
+  .room-bar, .lobby-bar { gap: 6px; padding-inline: 12px; }
+  .room-bar>div:first-child>span, .lobby-bar>span { display: none; }
+  .room-bar>div:first-child { gap: 6px; }
+  .room-bar>div:last-child { gap: 6px; }
+  .room-bar .display-settings { margin-left: 0; }
+  .lobby-bar .account-links { font-size: 12px; }
+}
+@media(max-width: 380px) {
+  .room-bar button { padding-inline: 8px; }
+  .lobby-bar:lang(en) .account-links { flex-basis: 100%; justify-content: flex-end; }
+  .board-shell { --cell-size: calc((100vw - 4rem) / 10); }
 }
