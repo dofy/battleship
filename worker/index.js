@@ -1,4 +1,5 @@
 import { identity, json, accountRoute } from './account.js'
+import { sessionTTL } from './game-session.js'
 import { generateRoomId } from '../src/shared/shipUtils.ts'
 export { BattleRoom } from './room.js'
 const roomStub = (ctx, code) => ctx.exports.BattleRoom.getByName(code)
@@ -24,7 +25,12 @@ export default {
       ).all()
       return json({ rooms: rows.results })
     }
-    const user = await identity(req, env)
+    let user
+    try {
+      user = await identity(req, env)
+    } catch {
+      return json({ message: 'Unable to verify your account. Try again.' }, 503)
+    }
     if (path === '/api/me' && req.method === 'GET') {
       const stats = user.account
         ? await env.DB.prepare(
@@ -39,6 +45,7 @@ export default {
         stats,
       })
       if (user.cookie) res.headers.set('Set-Cookie', user.cookie)
+      if (user.clearSession) res.headers.append('Set-Cookie', user.clearSession)
       return res
     }
     if (user.cookie)
@@ -97,6 +104,8 @@ export default {
             Upgrade: 'websocket',
             'X-Player': user.player,
             'X-Subject': user.account?.subject || '',
+            'X-Session-Expiry': user.account?.expires ?? '',
+            'X-Session-Started': user.account ? user.account.expires - sessionTTL * 1000 : '',
             'X-Room': code,
           },
         }),

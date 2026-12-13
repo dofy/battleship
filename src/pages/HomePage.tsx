@@ -34,7 +34,13 @@ export default function HomePage() {
   const { stats: localStats } = useLocalStats()
   const [account, setAccount] = useState(cloudPlayer)
   useEffect(() => {
-    if (cloudGame) void refreshPlayer().then(setAccount).catch(() => {})
+    if (!cloudGame) return
+    const refresh = () => {
+      void refreshPlayer().then(setAccount).catch(() => {})
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
   }, [])
   const stats = account?.stats ?? localStats
   const showToast = useToast()

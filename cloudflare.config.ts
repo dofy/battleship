@@ -22,6 +22,7 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      ACCOUNTS: bindings.worker({ worker: 'yahaha-accounts', exportName: 'ChessProfiles' }),
       DB: bindings.d1({
         id: process.env.BATTLESHIP_D1_ID,
         name: 'battleship-game',

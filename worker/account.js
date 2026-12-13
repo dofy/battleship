@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { allowedGameSession, loginTTL, sessionTTL } from './game-session.js'
 export const issuer = 'https://auth.yahaha.net/api/auth'
 const client = 'battleship'
 const redirect = 'https://battleship.yahaha.net/auth/callback'
@@ -41,13 +42,14 @@ const back = () =>
   })
 export async function identity(req, env) {
   const sid = read(req, 'session')
-  const account =
-    sid &&
-    (await env.DB.prepare(
-      'SELECT subject,name FROM sessions WHERE digest=? AND expires>?',
-    )
-      .bind(await digest(sid), Date.now())
-      .first())
+  const key = sid && await digest(sid)
+  let account = key && await env.DB.prepare(
+    'SELECT subject,name,expires FROM sessions WHERE digest=? AND expires>?',
+  ).bind(key, Date.now()).first()
+  if (account && !(await allowedGameSession(env, account.subject, account.expires - sessionTTL * 1000))) {
+    await env.DB.prepare('DELETE FROM sessions WHERE digest=?').bind(key).run()
+    account = null
+  }
   let device = read(req, 'guest')
   const fresh = !device || !/^[a-f0-9]{64}$/.test(device)
   if (fresh) device = random()
@@ -57,6 +59,7 @@ export async function identity(req, env) {
       account ? 'account:' + account.subject : 'guest:' + device,
     ),
     cookie: fresh ? cookie('guest', device, 31536000) : null,
+    clearSession: sid && !account ? cookie('session', '', 0) : null,
   }
 }
 export async function accountRoute(req, env, path) {
@@ -73,7 +76,7 @@ export async function accountRoute(req, env, path) {
         state,
         verifier,
         nonce,
-        Date.now() + 600000,
+        Date.now() + loginTTL * 1000,
       ),
     ])
     const location = new URL(issuer + '/oauth2/authorize')
@@ -91,7 +94,7 @@ export async function accountRoute(req, env, path) {
       status: 302,
       headers: {
         Location: location.href,
-        'Set-Cookie': cookie('flow', handle, 600),
+        'Set-Cookie': cookie('flow', handle, loginTTL),
         'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer',
       },
@@ -107,7 +110,7 @@ export async function accountRoute(req, env, path) {
     )
       return json({ message: 'Login expired. Start again.' }, 400)
     const tx = await env.DB.prepare(
-      'DELETE FROM logins WHERE digest=? AND state=? AND expires>? RETURNING verifier,nonce',
+      'DELETE FROM logins WHERE digest=? AND state=? AND expires>? RETURNING verifier,nonce,expires',
     )
       .bind(await digest(flow), url.searchParams.get('state'), Date.now())
       .first()
@@ -151,19 +154,26 @@ export async function accountRoute(req, env, path) {
     const profile = await profileResponse.json()
     if (profile.sub !== claims.sub)
       return json({ message: 'Invalid profile.' }, 400)
-    const key = random(),
-      days = 7
+    // Bind the session to the start of the login, including in-flight credential changes.
+    const startedAt = tx.expires - loginTTL * 1000
+    try {
+      if (!(await allowedGameSession(env, claims.sub, startedAt)))
+        return json({ message: 'Account session ended. Please sign in again.' }, 403)
+    } catch {
+      return json({ message: 'Unable to verify your account. Try again.' }, 503)
+    }
+    const key = random(), expires = startedAt + sessionTTL * 1000
     await env.DB.prepare('INSERT INTO sessions VALUES(?,?,?,?)')
       .bind(
         await digest(key),
         claims.sub,
         String(profile.name || 'Captain'),
-        Date.now() + days * 86400000,
+        expires,
       )
       .run()
     const res = back()
     res.headers.append('Set-Cookie', cookie('flow', '', 0))
-    res.headers.append('Set-Cookie', cookie('session', key, days * 86400))
+    res.headers.append('Set-Cookie', cookie('session', key, Math.ceil((expires - Date.now()) / 1000)))
     return res
   }
   if (
