@@ -7,11 +7,9 @@ export default {
     const url = new URL(req.url),
       path = url.pathname
     if (path === '/healthz') return json({ status: 'ok', platform: 'workers' })
-    if (
-      path.startsWith('/socket.io/') &&
-      url.hostname === 'battleship.yahaha.net'
-    )
-      return fetch(req)
+    if (path === '/socket.io' || path.startsWith('/socket.io/')) {
+      return json({ message: 'Reload Battleship to use the new game server.' }, 410)
+    }
     if (path.startsWith('/auth/')) return accountRoute(req, env, path)
     if (!path.startsWith('/api/')) return env.ASSETS.fetch(req)
     const socket = path.match(/^\/api\/rooms\/([A-Z2-9]{6})\/ws$/)

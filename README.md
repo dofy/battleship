@@ -87,4 +87,6 @@ The production frontend uses Workers Static Assets. Each room runs in a SQLite-b
 
 Use `pnpm build:cf` for the Cloudflare build and `pnpm dev:cf` for the local Worker runtime. Set `BATTLESHIP_D1_ID` to the game database ID. Run `pnpm exec cf d1 migrations apply "$BATTLESHIP_D1_ID" --local` to initialize a local database and `pnpm deploy:cf` to publish to the configured account. Production callbacks use the exact HTTPS URL in the account center's client registry.
 
-Production traffic uses the Worker route on battleship.yahaha.net. The more specific /socket.io/* route continues to the Railway origin for browsers loaded before the cutover. Removing only the Worker route restores the Railway frontend. Keep the game D1 and Durable Objects for existing Cloudflare records.
+The `battleship.yahaha.net/*` route sends production traffic directly to the `battleship-game` Worker. The proxied DNS record uses Cloudflare's [originless configuration](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/#originless-setups). Keep the Worker route active. To roll back a release, restore a compatible Worker version and keep the existing D1 and Durable Object bindings.
+
+Browsers running the old Socket.IO client receive HTTP 410. Reload the page to use the current WebSocket client.
