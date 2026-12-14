@@ -217,7 +217,6 @@ export default function RoomPage() {
 
       if (winner) {
         const isWinner = winnerId === myIdRef.current
-        if (!recordedResultRef.current) play(isWinner ? 'win' : 'lose')
         if (sunk) setBoardView(isWinner ? 'target' : 'fleet')
         setGameResult(isWinner ? 'win' : 'lose')
         setRoomClosed(!!isClosed)
@@ -475,8 +474,10 @@ export default function RoomPage() {
       {gameResult && (
         <GameOverOverlay
           result={gameResult}
+          enemyBoard={opponent?.board}
+          sunkCount={visibleSunkShipIds.length}
           onDismiss={dismissGameResult}
-          sunkAt={finalShot?.sunkShipId ? finalShot.ts : undefined}
+          sunkAt={!roomClosed && finalShot?.sunkShipId ? finalShot.ts : undefined}
         />
       )}
       <LeaveBattleDialog

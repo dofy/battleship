@@ -1,0 +1,210 @@
+.result-sky, .result {
+  --accent: #ffd784;
+  position: fixed;
+  z-index: 50;
+}
+.result-sky[data-win=false], .result[data-win=false] {
+  --accent: #e5edf5;
+}
+.result-sky {
+  inset: 0;
+  overflow: hidden;
+  backdrop-filter: blur(3px);
+  background:
+    radial-gradient(ellipse 43% 48% at 50% 34%, #aa570852, transparent 96%),
+    radial-gradient(ellipse at center, #061020d9 15%, #050e19a8 64%, #020611e6);
+}
+.result-sky::before, .result-sky::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.result-sky::before {
+  inset: 0;
+  background: url('/art/sea.webp') center / cover;
+  mask-image: linear-gradient(transparent 45%, #000 100%);
+  opacity: .58;
+}
+.result-sky::after {
+  width: max(100vw, 64rem);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 33%;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(from 35deg, #ffcf6a30, transparent 4deg 9deg, #ffc46216 11deg, transparent 16deg 22deg);
+  mask-image: radial-gradient(closest-side, #000, transparent 90%);
+}
+.result-sky[data-win=false] {
+  background:
+    radial-gradient(ellipse 64% 19% at 50% 44%, #ab230936, transparent),
+    linear-gradient(#010610ed, #081324cc 40%, #180e14d1 59%, #040911f2);
+}
+.result-sky[data-win=false]::after {
+  top: 47%;
+  height: 1px;
+  background: #de331572;
+  box-shadow: 0 0 30px 5px #f3311960;
+  mask-image: linear-gradient(90deg, transparent, #000 34% 66%, transparent);
+}
+.result-particles { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.result {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(96%, 43rem);
+  max-height: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 3.8dvh, 40px);
+  padding: 24px 8px;
+  text-align: center;
+  color: var(--accent);
+  background: radial-gradient(ellipse 46% 40% at 50% 54%, #030b17b3, transparent);
+}
+.result > * { flex-shrink: 0; }
+.result-emblem {
+  width: min(87%, 53dvh, 29rem);
+  overflow: visible;
+  margin-bottom: clamp(-32px, -3dvh, -12px);
+  filter: drop-shadow(0 6px 6px #000b) drop-shadow(0 0 24px #ffb73652);
+}
+.result[data-win=false] .result-emblem {
+  width: min(79%, 48dvh, 26rem);
+  filter: drop-shadow(0 6px 8px #000b) drop-shadow(0 0 24px #ff52342e);
+}
+.result[data-win=false] .award-wing { transform: rotate(19deg); filter: brightness(.64); }
+.award-port { transform: translate(-5px, -1px) rotate(-5deg); }
+.award-starboard { transform: translate(6px, 10px) rotate(8deg); }
+.award-scar { filter: drop-shadow(0 0 6px #ff4300); }
+
+.result-title {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+  font-size: clamp(3rem, min(14vw, 12dvh), 7rem);
+  line-height: 1.12;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  text-shadow: none;
+}
+.result-title:lang(zh) {
+  font-size: clamp(3.25rem, min(18vw, 12dvh), 6.6rem);
+  letter-spacing: .16em;
+  text-indent: .16em;
+}
+.result-title::before, .result-title::after {
+  content: '';
+  flex: 1;
+  height: .16em;
+  background: linear-gradient(90deg, transparent, var(--accent));
+  clip-path: polygon(0 44%, 87% 44%, 91% 38%, 95% 0, 100% 50%, 95% 100%, 91% 62%, 87% 56%, 0 56%);
+}
+.result-title::after { transform: scaleX(-1); }
+.result-title span {
+  display: block;
+  padding: 0 .08em .08em;
+  background-image:
+    linear-gradient(104deg, transparent 38%, #fff 50%, transparent 62%),
+    linear-gradient(#fffce2 10%, #fff2bf 38%, #e7a342 71%, #fff4b5 89%);
+  background-position: 150% center, center;
+  background-size: 300% 100%, 100% 100%;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: .008em #ffeeaf;
+  filter: drop-shadow(0 .04em #855015) drop-shadow(0 .04em 3px #000) drop-shadow(0 0 .32em #ffaf342e);
+}
+.result[data-win=false] .result-title span {
+  background-image: url('/art/wear.svg'), linear-gradient(#ecf4ff 20%, #c2cdd8 51%, #858993 82%, #ecb7aa);
+  background-size: 160px, 100%;
+  -webkit-text-stroke-color: #9aa5b1;
+  filter: drop-shadow(0 .04em #56211b) drop-shadow(0 .04em 3px #000) drop-shadow(0 0 .24em #ff4c283d);
+}
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 31rem);
+  padding-block: clamp(12px, 2.4dvh, 22px);
+  background: linear-gradient(90deg, transparent, #04101be6 11% 89%, transparent);
+  border-block: 1px solid;
+  border-image: linear-gradient(90deg, transparent, var(--accent), transparent) 1;
+  text-shadow: 0 2px 4px #000;
+}
+.result-stats > div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.result-stats > div + div { border-left: 1px solid #d9ebff3d; }
+.result-stats dt { font-size: 14px; font-weight: 500; color: var(--color-slate-200); }
+.result-stats dd { font-size: clamp(1.625rem, 4dvh, 2.375rem); font-weight: 700; line-height: 1.1; }
+.result-continue {
+  position: relative;
+  width: min(75%, 17rem);
+  border: 1px solid #ffdf94;
+  background: var(--metal), linear-gradient(#ffde96, #e3a746);
+  box-shadow: inset 0 0 12px #91420d66, inset 0 -3px #45250742, 0 3px 22px #05070ea8;
+  font-size: 18px;
+  color: #20170d;
+}
+.result-continue:lang(zh) { letter-spacing: .22em; text-indent: .22em; }
+.result-continue svg { position: absolute; right: 18px; }
+.result[data-win=false] .result-continue {
+  border-color: #94a7bc;
+  background: var(--metal), linear-gradient(#364556, #142235);
+  color: #f3f8ff;
+  box-shadow: inset 0 1px 1px #fff3, inset 0 -3px #0003, 0 4px 12px #0006;
+}
+
+@media (max-height: 540px) {
+  .result { gap: 12px; padding-block: 8px; }
+  .result .result-emblem { width: min(40dvh, 15rem); }
+  .result-title, .result-title:lang(zh) { font-size: clamp(2rem, 12dvh, 4rem); }
+  .result-stats { padding-block: 8px; }
+  .result-stats dt { font-size: 12px; }
+  .result-stats dd { font-size: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .result-sky { animation: overlay-in .38s both; }
+  .result-sky[data-win=true]::after { animation: rays 11s linear both; }
+  .result-sky[data-win=false]::after { animation: dying-light 4s ease-out both; }
+  .result[data-win=true] .result-emblem { animation: decoration-in .72s var(--ease-deck) both; }
+  .result[data-win=true] .award-wing { animation: spread-wings .75s .12s var(--ease-deck) both; }
+  .award-star { animation: star-glint .7s ease-out backwards; }
+  .award-star:nth-of-type(1), .award-star:nth-of-type(5) { animation-delay: .3s; }
+  .award-star:nth-of-type(2), .award-star:nth-of-type(4) { animation-delay: .44s; }
+  .award-star:nth-of-type(3) { animation-delay: .6s; }
+  .result[data-win=true] .result-title span { animation: gild 1.2s .54s ease-out both; }
+  .result[data-win=false] .result-emblem { animation: colors-fall 1.3s ease-out both; }
+  .result[data-win=false] .award-wing { animation: sag 1s .36s ease-in-out backwards; }
+  .award-starboard, .award-port { animation: fracture .67s .42s ease-out backwards; }
+  .award-scar { animation: ember 2.6s .43s both; }
+  .result-title { animation: announcement .48s .2s var(--ease-deck) backwards; }
+  .result-stats { animation: report-in .38s .37s var(--ease-deck) backwards; }
+  .result-continue { animation: report-in .35s .46s var(--ease-deck) backwards; }
+  .result-particles { animation: fade-sky 7s linear forwards; }
+}
+@keyframes rays { to { rotate: 48deg; } }
+@keyframes dying-light { from { opacity: 0; } 16% { opacity: 1; } to { opacity: .24; } }
+@keyframes decoration-in {
+  from { opacity: 0; transform: translateY(16%) scale(.46); }
+  48% { opacity: 1; transform: translateY(-4%) scale(1.08); }
+  to { transform: none; }
+}
+@keyframes spread-wings { from { transform: scaleX(.18) rotate(15deg); } }
+@keyframes star-glint {
+  from { opacity: 0; }
+  32% { opacity: 1; filter: brightness(1.8) drop-shadow(0 0 5px #ffe88c); }
+}
+@keyframes gild { to { background-position: -50% center, center; } }
+@keyframes colors-fall {
+  from { opacity: 0; translate: 0 -23%; }
+  34% { opacity: 1; translate: 0 -8%; }
+  41% { translate: 0 3%; }
+  to { translate: 0; }
+}
+@keyframes sag { from { transform: rotate(0); } }
+@keyframes fracture { from { transform: none; } }
+@keyframes ember { from { opacity: 0; } 6% { opacity: 1; } to { opacity: .28; } }
+@keyframes announcement { from { opacity: 0; scale: 1.38; } }
+@keyframes report-in { from { opacity: 0; translate: 0 10px; } }
+@keyframes fade-sky { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
