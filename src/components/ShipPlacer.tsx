@@ -1,7 +1,8 @@
 import { shipLabel, tr } from '../lib/language'
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Check, RotateCw, Shuffle, Trash2, Undo2 } from 'lucide-react'
+import { useState, useEffect, useCallback, type CSSProperties } from 'react'
+import { Anchor, Check, RotateCw, Shuffle, Timer, Trash2, Undo2 } from 'lucide-react'
 import Board from './Board'
+import { play } from '../lib/sound'
 import type { BoardPreview } from './Board'
 import { ShipArtwork } from './ShipArtwork'
 import { createEmptyBoard, SHIPS } from '../shared/shipUtils'
@@ -51,16 +52,20 @@ function PlacementCountdown({ deadline }: { deadline: number | null }) {
 
   const progress = deadline ? Math.max(0, secondsLeft / 90) : 1
   return (
-    <div aria-label={tr(`Placement time remaining: ${secondsLeft} seconds`, `布阵剩余 ${secondsLeft} 秒`)}>
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-sky-400">{tr('General quarters · Deploy fleet', '全员就位 · 部署舰队')}</span>
-        <span className={`w-12 text-right font-mono text-sm font-bold tabular-nums ${secondsLeft <= 30 ? 'text-red-300' : 'text-zinc-200'}`}>
-          {secondsLeft}{tr("s", " 秒")}
+    <div className="deployment-time" role="timer" aria-label={tr(`${secondsLeft} seconds to deploy`, `布阵剩余 ${secondsLeft} 秒`)}>
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2 text-xl font-bold tracking-wide">
+          <Anchor size={22} className="text-brass" aria-hidden="true" />
+          {tr('Deploy fleet', '部署舰队')}
+        </h1>
+        <span className={`flex items-center gap-2 font-semibold ${secondsLeft <= 30 ? 'text-red-300' : 'text-brass'}`}>
+          <Timer size={18} aria-hidden="true" />
+          {secondsLeft}{tr('s', ' 秒')}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+      <div className="h-1 overflow-hidden bg-slate-700">
         <div
-          className={`h-full origin-left rounded-full transition-transform duration-500 ${secondsLeft > 30 ? 'bg-sky-600' : 'bg-red-500'}`}
+          className={`h-full origin-left transition-transform duration-500 ${secondsLeft > 30 ? 'bg-brass' : 'bg-red-500'}`}
           style={{ transform: `scaleX(${progress})` }}
         />
       </div>
@@ -71,51 +76,20 @@ function PlacementCountdown({ deadline }: { deadline: number | null }) {
 export default function ShipPlacer({ placingDeadline, onSubmit, onRandom }: ShipPlacerProps) {
   const [placements, setPlacements] = useState<Placement[]>([])
   const [board, setBoard]           = useState<GameBoard>(createEmptyBoard)
-  const [isRandom, setIsRandom]     = useState(false)
+  const [fleetRevision, setFleetRevision] = useState(0)
   const [direction, setDirection]   = useState<Direction>('H')
   const [ready, setReady]           = useState(false)
   const [hoverCell, setHoverCell]   = useState<{ row: number; col: number } | null>(null)
-  const shipListRef                 = useRef<HTMLDivElement | null>(null)
 
+  const isRandom = fleetRevision > 0
   const shipIdx = isRandom ? SHIPS.length : placements.length
-
-  // Keep the active ship fully visible without moving the surrounding page.
-  useEffect(() => {
-    if (shipIdx >= SHIPS.length) return undefined
-
-    const frame = window.requestAnimationFrame(() => {
-      const list = shipListRef.current
-      const currentShipItem = list?.querySelector<HTMLElement>('[aria-current="step"]')
-      if (!list || !currentShipItem) return
-
-      const listRect = list.getBoundingClientRect()
-      const itemRect = currentShipItem.getBoundingClientRect()
-      const edgePadding = 8
-      let targetLeft = list.scrollLeft
-
-      if (itemRect.left < listRect.left + edgePadding) {
-        targetLeft -= listRect.left + edgePadding - itemRect.left
-      } else if (itemRect.right > listRect.right - edgePadding) {
-        targetLeft += itemRect.right - (listRect.right - edgePadding)
-      } else {
-        return
-      }
-
-      const maxScrollLeft = list.scrollWidth - list.clientWidth
-      list.scrollTo({
-        left: Math.max(0, Math.min(targetLeft, maxScrollLeft)),
-        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      })
-    })
-
-    return () => window.cancelAnimationFrame(frame)
-  }, [shipIdx])
 
   // Toggle direction with Space key
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !ready && shipIdx < SHIPS.length) {
+      if (e.code === 'Space' && !(e.target instanceof Element && e.target.closest('button:not([role=gridcell])')) && !ready && shipIdx < SHIPS.length) {
         e.preventDefault()
+        play('click')
         setDirection(d => d === 'H' ? 'V' : 'H')
       }
     }
@@ -145,7 +119,7 @@ export default function ShipPlacer({ placingDeadline, onSubmit, onRandom }: Ship
       const r = direction === 'H' ? hoverCell.row : hoverCell.row + i
       const c = direction === 'H' ? hoverCell.col + i : hoverCell.col
       if (r < 0 || r >= 10 || c < 0 || c >= 10) { outOfBounds = true; continue }
-      cells.push({ r, c, isBow: i === 0, isStern: i === size - 1, shipDir: direction })
+      cells.push({ r, c, isBow: i === 0, shipDir: direction })
     }
     if (outOfBounds) return { cells, valid: false, shipId: SHIPS[shipIdx].id, size }
     const valid = canPlace(board, hoverCell.row, hoverCell.col, size, direction)
@@ -161,6 +135,7 @@ export default function ShipPlacer({ placingDeadline, onSubmit, onRandom }: Ship
       return
     }
     if (!canPlace(board, row, col, size, direction)) return
+    play('place')
     const newPlacements = [...placements, { row, col, size, dir: direction, shipId }]
     setPlacements(newPlacements)
     setBoard(buildBoard(newPlacements))
@@ -187,15 +162,16 @@ export default function ShipPlacer({ placingDeadline, onSubmit, onRandom }: Ship
   function handleClear(): void {
     setPlacements([])
     setBoard(createEmptyBoard())
-    setIsRandom(false)
+    setFleetRevision(0)
     setHoverCell(null)
   }
 
   function handleRandom(): void {
     const randomBoard = onRandom()
+    setFleetRevision(value => value + 1)
+    play('place')
     setBoard(randomBoard)
     setPlacements([])
-    setIsRandom(true)
   }
 
   function handleSubmit(): void {
@@ -208,147 +184,87 @@ export default function ShipPlacer({ placingDeadline, onSubmit, onRandom }: Ship
   const preview = getPreview()
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-5xl space-y-4">
+    <section className="deployment">
       <PlacementCountdown deadline={placingDeadline} />
-
-      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(20rem,23rem)_minmax(0,31rem)] xl:justify-center xl:gap-12 2xl:gap-16">
-        {/* Board */}
-        <div className="order-1 min-w-0 xl:order-2">
-          <Board
-            board={board}
-            onCellClick={handleCellClick}
-            onCellHover={!ready && !allPlaced ? handleCellHover : undefined}
-            onBoardLeave={handleBoardLeave}
-            preview={(!ready && !allPlaced) ? preview : null}
-            interactive={!ready && !allPlaced}
-            label={tr('Place your fleet', '部署你的舰队')}
-          />
-          {/* Invalid placement notice — reserved height to prevent layout shift */}
-          <div className="h-5 mt-1">
-            {hoverCell && preview && !preview.valid && !ready && !allPlaced && (
-              <p className="text-red-400 text-xs tracking-wide text-center">
-                {tr('Cannot place this ship here', '这里无法放置这艘舰船')}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Fleet controls — second on mobile, command rail on wide screens. */}
-        <div className="order-2 mx-auto min-w-0 w-full max-w-sm space-y-3 xl:order-1 xl:mx-0 xl:max-w-none">
-          <h2 className="hidden text-center text-sm tracking-wide text-zinc-400 xl:block">{tr('Fleet controls', '舰队控制')}</h2>
-
-          {/* Current ship + direction */}
-          {!ready && currentShip && (
-            <div className="flex items-center gap-3 rounded-lg border border-zinc-700 bg-zinc-900 p-2.5">
-              <div className="flex-1 min-w-0">
-                <div className="text-xs text-sky-400 font-bold uppercase tracking-widest mb-1">{tr('Deploying', '正在部署')}</div>
-                <div className="text-zinc-100 font-medium text-sm">{shipLabel(currentShip.name)}</div>
-                <ShipArtwork
-                  shipId={currentShip.id}
-                  state="preview"
-                  className="mt-1.5 h-5"
-                  style={{ width: `${currentShip.size * 22}px` }}
-                />
-              </div>
-              <Button
-                variant="secondary"
-                aria-label={tr(`Direction: ${direction === 'H' ? 'horizontal' : 'vertical'}. Activate to rotate.`, `方向为${direction === 'H' ? '横向' : '纵向'}，点击旋转。`)}
-                onClick={() => setDirection(d => d === 'H' ? 'V' : 'H')}
-                className="min-h-14 min-w-24 flex-shrink-0 flex-col gap-1 px-3 text-xs"
-              >
-                <RotateCw className={`size-4 transition-transform duration-200 ${direction === 'V' ? 'rotate-90' : ''}`} aria-hidden="true" />
-                <span className="tracking-wide">{direction === 'H' ? tr('Horizontal', '横向') : tr('Vertical', '纵向')}</span>
-              </Button>
-            </div>
-          )}
-
-          {!ready && allPlaced && (
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 p-2.5">
-              <span className="text-emerald-400 text-sm font-medium">{tr('✓ All ships standing by', '✓ 舰队已就位')}</span>
-            </div>
-          )}
-
-          {/* Ship list — horizontal scroll on mobile, complete manifest on wide screens. */}
-          {!ready && (
-            <div
-              ref={shipListRef}
-              role="list"
-              aria-label={tr('Fleet deployment order', '舰船部署顺序')}
-              className="scrollbar-none flex touch-pan-x gap-2 overflow-x-auto overscroll-x-contain pb-1 xl:grid xl:touch-auto xl:grid-cols-2 xl:overflow-visible xl:overscroll-auto xl:pb-0"
-            >
-              {SHIPS.map((s, i) => (
-                <div
-                  key={s.id}
-                  role="listitem"
-                  aria-current={i === shipIdx ? 'step' : undefined}
-                  className={`flex flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs xl:min-w-0 ${
-                    i === shipIdx ? 'border border-sky-700 bg-sky-950 text-zinc-100' :
-                    i < shipIdx   ? 'bg-zinc-900 text-zinc-400 line-through' :
-                    'bg-zinc-900 text-zinc-300'
-                  }`}
-                >
-                  <ShipArtwork
-                    shipId={s.id}
-                    state={i === shipIdx ? 'preview' : 'afloat'}
-                    className={`h-3.5 ${i < shipIdx ? 'opacity-30 grayscale' : i > shipIdx ? 'opacity-65' : ''}`}
-                    style={{ width: `${Math.max(30, s.size * 13)}px` }}
-                  />
-                  {shipLabel(s.name)}
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Action buttons */}
-          {!ready && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button
-                variant="secondary"
-                onClick={handleRandom}
-              >
-                <Shuffle className="size-4" aria-hidden="true" />
-                {tr('Random', '随机')}
-              </Button>
-
-              {(placements.length > 0 || isRandom) && (
-                <Button
-                  variant="secondary"
-                  onClick={handleUndo}
-                >
-                  {isRandom ? <Trash2 className="size-4" aria-hidden="true" /> : <Undo2 className="size-4" aria-hidden="true" />}
-                  {isRandom ? tr('Clear', '清空') : tr('Undo', '撤销')}
-                </Button>
-              )}
-
-              {placements.length > 1 && !isRandom && (
-                <Button
-                  variant="destructive"
-                  onClick={handleClear}
-                  className="col-span-2"
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                  {tr('Clear all ships', '清空全部舰船')}
-                </Button>
-              )}
-            </div>
-          )}
-
-          {allPlaced && !ready && (
-            <Button
-              size="lg"
-              onClick={handleSubmit}
-              className="w-full tracking-widest"
-            >
-              <Check className="size-4" aria-hidden="true" />
-              {tr('FLEET READY', '准备就绪')}
-            </Button>
-          )}
-
-          {ready && (
-            <p className="py-2 text-center text-sm text-emerald-400">{tr('✓ Battle stations — awaiting opponent...', '✓ 已就位，等待对手…')}</p>
-          )}
+      <div className="placement-chart">
+        <Board
+          board={board}
+          fleetRevision={fleetRevision}
+          onCellClick={handleCellClick}
+          onCellHover={!ready && !allPlaced ? handleCellHover : undefined}
+          onBoardLeave={handleBoardLeave}
+          preview={!ready && !allPlaced ? preview : null}
+          interactive={!ready && !allPlaced}
+        />
+        <div className="placement-hint" role="status">
+          {ready ? tr('Waiting for the other captain…', '已就位，等待对方部署…')
+            : allPlaced ? tr('Fleet in position. Confirm when ready.', '舰队已全部就位，确认后进入战斗。')
+            : preview && !preview.valid ? <span className="text-red-300">{tr('Stay in bounds and leave one square between ships.', '请勿越界，舰船之间至少留一格。')}</span>
+            : <>
+              <span className="pointer-coarse:hidden">{tr('Click to place a ship. Press Space to rotate.', '点击海域放置舰船，按空格键旋转。')}</span>
+              <span className="hidden pointer-coarse:inline">{tr('Tap to preview. Tap the same square again to place.', '点一下预览，再点同一格放置舰船。')}</span>
+            </>}
         </div>
       </div>
-    </div>
+
+      <div className="manifest deck-panel">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">
+            {currentShip ? shipLabel(currentShip.name) : tr('Fleet in position', '舰队已就位')}
+            <span className="ml-2 text-sm text-brass">{shipIdx}/{SHIPS.length}</span>
+          </h2>
+          {!ready && currentShip && (
+            <Button variant="outline" size="sm"
+              aria-label={tr(`Direction: ${direction === 'H' ? 'horizontal' : 'vertical'}. Activate to rotate.`, `方向为${direction === 'H' ? '横向' : '纵向'}，点击旋转。`)}
+              onClick={() => setDirection(d => d === 'H' ? 'V' : 'H')}
+            >
+              <RotateCw className={`size-4 transition-transform ${direction === 'V' ? 'rotate-90' : ''}`} aria-hidden="true" />
+              {direction === 'H' ? tr('Horizontal', '横向') : tr('Vertical', '纵向')}
+            </Button>
+          )}
+        </div>
+        <div role="list" aria-label={tr('Fleet deployment order', '舰船部署顺序')} className="fleet-list">
+          {SHIPS.map((ship, i) => (
+            <div key={ship.id} role="listitem" aria-current={i === shipIdx ? 'step' : undefined} className="manifest-ship" title={shipLabel(ship.name)} data-placed={i < shipIdx}>
+              <ShipArtwork shipId={ship.id} state={i === shipIdx ? 'preview' : 'afloat'} style={{ '--length': `${ship.size * 20}%` } as CSSProperties} />
+              <span className="ship-name">{shipLabel(ship.name)}</span>
+              <span className="ship-length" role="img" aria-label={tr(`${ship.size} squares`, `${ship.size} 格`)}>
+                {Array.from({ length: ship.size }, (_, segment) => <i key={segment} />)}
+              </span>
+              {i < shipIdx && <Check size={16} className="text-teal-300" aria-label={tr('Placed', '已部署')} />}
+            </div>
+          ))}
+        </div>
+        {!ready ? (
+          <>
+            <div className="flex gap-2">
+              <Button data-own-sound className="flex-1" variant={allPlaced ? 'secondary' : 'default'} onClick={handleRandom}>
+                <Shuffle size={16} aria-hidden="true" />{tr('Random', '随机布阵')}
+              </Button>
+              {placements.length > 0 && (
+                <Button variant="outline" className="flex-1" onClick={handleUndo}>
+                  <Undo2 size={16} aria-hidden="true" />{tr('Undo', '撤销')}
+                </Button>
+              )}
+              {(placements.length > 1 || isRandom) && (
+                <Button variant="outline" onClick={handleClear} aria-label={tr('Clear all ships', '清空全部舰船')}>
+                  <Trash2 size={16} aria-hidden="true" />
+                  {isRandom && tr('Clear', '清空')}
+                </Button>
+              )}
+            </div>
+            {allPlaced && (
+              <Button onClick={handleSubmit} size="lg" className="w-full tracking-widest">
+                <Check size={18} aria-hidden="true" />{tr('Fleet ready', '准备就绪')}
+              </Button>
+            )}
+          </>
+        ) : (
+          <div className="flex items-center justify-center gap-2 py-2 text-teal-200">
+            <Check size={18} aria-hidden="true" />{tr('Fleet ready', '准备就绪')}
+          </div>
+        )}
+      </div>
+    </section>
   )
 }

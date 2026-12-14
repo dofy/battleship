@@ -3,7 +3,10 @@ import { usePreferences } from '../hooks/usePreferences'
 import { tr } from '../lib/language'
 import { cloudGame, cloudPlayer, refreshPlayer } from '../lib/cloudPlayer'
 import { useState, useEffect, useRef } from 'react'
-import { Anchor, Bot, Plus, RefreshCw, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronRight, ChevronsRight, KeyRound, LogIn, LogOut, Pencil, RefreshCw, UserRound } from 'lucide-react'
+import { CompassRose, FleetIcon, Medal, Wordmark } from '../components/Insignia'
+import { play } from '../lib/sound'
+import '../styles/lobby.css'
 import { useNavigate } from 'react-router-dom'
 import { getSocket } from '../lib/socket'
 import type { GameSocket } from '../lib/socket'
@@ -14,21 +17,23 @@ import { useLocalStats } from '../hooks/useLocalStats'
 import { getOrCreatePlayerId } from '../lib/playerIdentity'
 import AppFooter from '../components/AppFooter'
 import { Button } from '../components/ui/button'
-import { Card, CardContent } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { Switch } from '../components/ui/switch'
 
 export default function HomePage() {
   const { lang } = usePreferences()
   useEffect(() => {
-    document.title = tr('⚓ Battleship', '⚓ 海战')
+    document.title = tr('Battleship', '大海战')
   }, [lang])
   const navigate = useNavigate()
   const [nickname, setNickname] = useState('')
   const [roomCode, setRoomCode] = useState('')
-  const [rooms, setRooms]       = useState<LobbyRoom[]>([])
+  const [rooms, setRooms] = useState<LobbyRoom[]>([])
   const [isPublic, setIsPublic] = useState(true)
-  const [battleMode, setBattleMode] = useState<GameMode>('online')
+  const [panel, setPanel] = useState<'menu' | 'host' | 'join' | 'guide'>('menu')
+  const backRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const opener = useRef<'host' | 'join' | 'guide' | null>(null)
   const [invalidField, setInvalidField] = useState('')
   const [pendingAction, setPendingAction] = useState('')
   const { stats: localStats } = useLocalStats()
@@ -49,8 +54,6 @@ export default function HomePage() {
   const roomCodeRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
-
-
     try {
       const saved = localStorage.getItem('battleship_nickname')
       if (saved) setNickname(saved)
@@ -93,6 +96,28 @@ export default function HomePage() {
     }
   }, [navigate, showToast])
 
+  useEffect(() => {
+    if (panel === 'menu') {
+      if (opener.current) {
+        menuRef.current?.querySelector<HTMLButtonElement>(`[data-opens="${opener.current}"]`)?.focus({ preventScroll: true })
+      }
+      return
+    }
+    backRef.current?.focus({ preventScroll: true })
+    function close(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPanel('menu')
+    }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [panel])
+
+  function openPanel(next: Exclude<typeof panel, 'menu'>) {
+    opener.current = next
+    setInvalidField('')
+    setPanel(next)
+    if (next === 'join') socketRef.current?.emit('room:list')
+  }
+
   function saveName() {
     try {
       localStorage.setItem('battleship_nickname', nickname.trim())
@@ -123,11 +148,12 @@ export default function HomePage() {
     return false
   }
 
-  function handleCreate(): void {
-    if (!requireCallsign('creating')) return
+  function handleCreate(battleMode: GameMode): void {
+    if (pendingAction || !requireCallsign('creating')) return
     saveName()
     setInvalidField('')
     setPendingAction('create')
+    play('ready')
     socketRef.current?.emit('room:create', {
       nickname: nickname.trim(),
       isPublic: battleMode === 'online' && isPublic,
@@ -137,7 +163,7 @@ export default function HomePage() {
   }
 
   function handleJoin(id?: string): void {
-    if (!requireCallsign('joining')) return
+    if (pendingAction || !requireCallsign('joining')) return
     const targetRoomCode = (id || roomCode).trim()
     if (targetRoomCode.length !== 6) {
       setInvalidField('roomCode')
@@ -151,6 +177,7 @@ export default function HomePage() {
     saveName()
     setInvalidField('')
     setPendingAction('join')
+    play('lock')
     socketRef.current?.emit('room:join', {
       roomId: targetRoomCode,
       nickname: nickname.trim(),
@@ -162,144 +189,132 @@ export default function HomePage() {
     ? Math.round(stats.wins / (stats.wins + stats.losses) * 100)
     : 0
 
+  const busy = Boolean(pendingAction)
+  const guideLabel = tr('How to play', '游戏规则')
+  const hostLabel = tr('Create room', '创建房间')
+  const joinLabel = tr('Join battle', '加入对战')
+
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
-      {/* Header */}
-      <header className="lobby-bar flex flex-wrap items-center gap-3 border-b border-zinc-800 px-4 py-3 sm:px-6">
-        <Anchor className="size-6 text-sky-400" aria-hidden="true" />
-        <h1 className="font-mono text-xl font-bold text-zinc-100 tracking-widest">{tr('BATTLESHIP', '海战')}</h1>
-        <span className="hidden text-sm text-zinc-400 lg:inline">{tr('Fleet Action · Live 1v1', '舰队对决 · 实时 1 对 1')}</span>
-        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 sm:gap-3">
+    <div className="lobby" ref={menuRef}>
+      <CompassRose />
+      <div className="cinders" aria-hidden="true">
+        {[72, 49, 84, 42, 81, 56, 64, 51, 88, 34, 67, 77].map((left, i) => (
+          <i key={left} style={{ left: left + '%', bottom: (i * 13 % 29) + '%', animationDelay: -i * 1.3 + 's' }} />
+        ))}
+      </div>
+      <header className="lobby-bar">
+        <dl className="record" aria-label={account?.name ? tr('Account record', '账号战绩') : tr('Device record', '本机战绩')}>
+          <Medal />
+          <div><dt>{tr('Wins', '胜场')}</dt><dd>{stats.wins}</dd></div>
+          <div><dt>{tr('Losses', '负场')}</dt><dd>{stats.losses}</dd></div>
+          <div><dt>{tr('Win rate', '胜率')}</dt><dd>{winRate}%</dd></div>
+        </dl>
+        <div className="lobby-tools">
+          {cloudGame && (
+            <div className="account-links">
+              {account?.name ? (
+                <form method="post" action="/auth/logout">
+                  <span>{account.name}</span>
+                  <button type="submit" className="instrument" title={tr('Sign out', '退出登录')} aria-label={tr('Sign out', '退出登录')}>
+                    <LogOut size={18} aria-hidden="true" />
+                  </button>
+                </form>
+              ) : (
+                <a href="/auth/login" className="instrument" title={tr('Sign in / Register', '登录 / 注册')} aria-label={tr('Sign in / Register', '登录 / 注册')}>
+                  <LogIn size={18} aria-hidden="true" /><span>{tr('Sign in / Register', '登录 / 注册')}</span>
+                </a>
+              )}
+            </div>
+          )}
+          <button
+            type="button" className="instrument" title={guideLabel} aria-label={guideLabel}
+            aria-pressed={panel === 'guide'}
+            data-opens="guide"
+            onClick={() => panel === 'guide' ? setPanel('menu') : openPanel('guide')}
+          >
+            <BookOpen size={20} aria-hidden="true" />
+          </button>
           <Preferences />
-          {cloudGame && <div className="account-links flex items-center gap-3 text-sm">
-            {account?.name ? <><span>{account.name}</span><form method="post" action="/auth/logout"><button className="underline">{tr('Sign out', '退出登录')}</button></form></>
-              : <a className="text-sky-300 underline" href="/auth/login">{tr('Sign in / Register', '登录 / 注册')}</a>}
-          </div>}
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
-        {/* Identity rail — persistent, but secondary to starting a battle. */}
-        <Card className="mb-6 border-zinc-700" aria-labelledby="player-identity-heading">
-          <CardContent className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_17rem] sm:items-end sm:gap-6 sm:p-5">
-            <div className="max-w-md">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <label id="player-identity-heading" htmlFor="callsign" className="text-xs font-bold uppercase tracking-widest text-sky-400">
-                  {tr('Your callsign', '你的代号')}
-                </label>
-                <span className="whitespace-nowrap text-[11px] text-zinc-500">{tr('Auto-saved', '自动保存')}</span>
-              </div>
-              <Input
+      <main className="lobby-main">
+        <section className="command-menu" data-panel={panel}>
+          <Wordmark />
+          {panel !== 'menu' && (
+            <div className="panel-heading">
+              <button type="button" className="instrument" ref={backRef} onClick={() => setPanel('menu')} aria-label={tr('Back to menu', '返回主菜单')}>
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
+              <h2>{panel === 'host' ? hostLabel : panel === 'join' ? joinLabel : guideLabel}</h2>
+            </div>
+          )}
+
+          {panel !== 'guide' && (
+            <label className="callsign">
+              <UserRound aria-hidden="true" size={19} />
+              <input
                 ref={callsignRef}
                 value={nickname}
                 id="callsign"
                 name="callsign"
+                aria-label={tr('Your callsign', '舰长代号')}
                 onChange={e => handleNicknameChange(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()}
                 aria-invalid={invalidField === 'callsign'}
-                className="bg-zinc-800"
-                placeholder={tr('How other captains see you', '其他玩家看到的名字')}
+                placeholder={tr('Enter your callsign', '输入舰长代号')}
                 maxLength={24}
                 autoComplete="off"
                 autoCapitalize="off"
                 enterKeyHint="done"
               />
+              <Pencil size={16} aria-hidden="true" />
+            </label>
+          )}
+
+          {panel === 'menu' && (
+            <nav aria-label={tr('Play', '选择对战模式')} className="mode-list">
+              <button type="button" className="mode-button primary" onClick={() => handleCreate('computer')} disabled={busy}>
+                <FleetIcon type="solo" />
+                {busy ? tr('Starting…', '准备中…') : tr('Play vs computer', '人机对战')}
+                <ChevronsRight aria-hidden="true" />
+              </button>
+              <button type="button" className="mode-button" data-opens="host" onClick={() => openPanel('host')} disabled={busy}>
+                <FleetIcon type="host" />
+                {hostLabel}
+                <ChevronRight aria-hidden="true" />
+              </button>
+              <button type="button" className="mode-button" data-opens="join" onClick={() => openPanel('join')} disabled={busy}>
+                <FleetIcon type="join" />
+                <span>{joinLabel}{rooms.length > 0 && <small> ({rooms.length})</small>}</span>
+                <ChevronRight aria-hidden="true" />
+              </button>
+            </nav>
+          )}
+
+          {panel === 'host' && (
+            <div className="menu-page">
+              <label htmlFor="public-room" className="flex cursor-pointer items-center justify-between gap-4">
+                <span>
+                  {tr('Public room', '公开房间')}
+                  <span className="mt-1 block text-sm text-zinc-300">
+                    {isPublic ? tr('Other captains can find and join your room.', '其他舰长可从公开对局列表加入。')
+                      : tr('Invite friends by link or room code only.', '仅限通过邀请链接或房间码加入。')}
+                  </span>
+                </span>
+                <Switch id="public-room" checked={isPublic} onCheckedChange={setIsPublic} />
+              </label>
+              <button type="button" className="mode-button primary" onClick={() => handleCreate('online')} disabled={busy}>
+                <FleetIcon type="host" />
+                {busy ? tr('Creating…', '创建中…') : tr('Create online room', '创建在线房间')}
+                <ChevronsRight aria-hidden="true" />
+              </button>
             </div>
+          )}
 
-            <div className="border-t border-zinc-800 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-              <div className="mb-2 text-[11px] font-bold uppercase tracking-widest text-zinc-500">{account?.name ? tr('Account combat record', '账号战绩') : tr('Device combat record', '本机战绩')}</div>
-              <div className="grid grid-cols-3 divide-x divide-zinc-700 text-center">
-                <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Wins', '胜场')}</span>
-                  <span className="mt-0.5 block font-mono text-zinc-200">{stats.wins}</span>
-                </div>
-                <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Losses', '负场')}</span>
-                  <span className="mt-0.5 block font-mono text-zinc-200">{stats.losses}</span>
-                </div>
-                <div className="px-2 text-sm">
-                  <span className="block whitespace-nowrap text-xs text-zinc-400">{tr('Win rate', '胜率')}</span>
-                  <span className="mt-0.5 block font-mono font-bold text-sky-400">{winRate}%</span>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-10">
-          {/* Create flow */}
-          <Card className="border-zinc-700">
-            <CardContent className="space-y-5 p-4 sm:p-5">
-              <section aria-labelledby="create-battle-heading">
-                <div className="mb-4">
-                  <h2 id="create-battle-heading" className="text-sm font-bold uppercase tracking-widest text-sky-400">
-                    {tr('Start a battle', '开始对战')}
-                  </h2>
-                  <p className="mt-1 text-sm text-zinc-500">{tr('Choose your opponent and take command.', '选择你的对手，指挥舰队出战。')}</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label={tr('Battle mode', '对战模式')}>
-                  <Button
-                    variant={battleMode === 'computer' ? 'tactical' : 'outline'}
-                    aria-pressed={battleMode === 'computer'}
-                    onClick={() => setBattleMode('computer')}
-                    className={battleMode === 'computer' ? 'border-sky-500' : ''}
-                  >
-                    <Bot className="size-4" aria-hidden="true" />
-                    {tr('Computer', '人机对战')}
-                  </Button>
-                  <Button
-                    variant={battleMode === 'online' ? 'tactical' : 'outline'}
-                    aria-pressed={battleMode === 'online'}
-                    onClick={() => setBattleMode('online')}
-                    className={battleMode === 'online' ? 'border-sky-500' : ''}
-                  >
-                    <Users className="size-4" aria-hidden="true" />
-                    {tr('Online', '在线对战')}
-                  </Button>
-                </div>
-
-                {battleMode === 'online' && (
-                  <label htmlFor="public-room" className="mt-4 flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/30 px-3 py-2 text-sm text-zinc-300">
-                    <Switch
-                      id="public-room"
-                      checked={isPublic}
-                      onCheckedChange={setIsPublic}
-                    />
-                    <span className="min-w-0">
-                      <span className="block">{tr('Public room', '公开房间')}</span>
-                      <span className="block text-xs text-zinc-500">{tr('Listed for other captains to join', '其他玩家可以在大厅看到并加入')}</span>
-                    </span>
-                  </label>
-                )}
-
-                <Button
-                  onClick={handleCreate}
-                  disabled={!!pendingAction}
-                  size="lg"
-                  className="mt-4 w-full tracking-widest disabled:cursor-wait"
-                >
-                  {battleMode === 'computer'
-                    ? <Bot className="size-4" aria-hidden="true" />
-                    : <Plus className="size-4" aria-hidden="true" />}
-                  {pendingAction === 'create'
-                    ? tr('STARTING BATTLE...', '正在准备对局…')
-                    : battleMode === 'computer' ? tr('START VS COMPUTER', '挑战电脑') : tr('CREATE ONLINE ROOM', '创建在线房间')}
-                </Button>
-              </section>
-            </CardContent>
-          </Card>
-
-          {/* Join and discovery flow */}
-          <div className="min-w-0 space-y-6">
-            <section aria-labelledby="join-battle-heading">
-              <div className="mb-3">
-                <h2 id="join-battle-heading" className="text-sm font-bold uppercase tracking-widest text-sky-400">
-                  {tr('Join a battle', '加入对战')}
-                </h2>
-                <p className="mt-1 text-sm text-zinc-500">{tr('Enter an invite code or answer an open challenge.', '输入邀请码，或加入下方的公开房间。')}</p>
-              </div>
-              <div className="flex gap-2">
+          {panel === 'join' && (
+            <div className="menu-page">
+              <form className="flex gap-2" onSubmit={e => { e.preventDefault(); handleJoin() }}>
                 <Input
                   ref={roomCodeRef}
                   value={roomCode}
@@ -309,41 +324,49 @@ export default function HomePage() {
                     setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))
                     if (invalidField === 'roomCode') setInvalidField('')
                   }}
-                  onKeyDown={e => e.key === 'Enter' && handleJoin()}
-                  placeholder={tr('6-character room code', '六位房间码')}
+                  placeholder={tr('6 character code', '六位房间码')}
+                  aria-label={tr('Room code', '房间码')}
                   maxLength={6}
                   aria-invalid={invalidField === 'roomCode'}
-                  className="min-w-0 flex-1 bg-zinc-800 font-mono uppercase tracking-widest"
+                  className="min-w-0 flex-1 tracking-widest"
                   autoComplete="off"
                   autoCapitalize="characters"
                 />
-                <Button
-                  variant="outline"
-                  onClick={() => handleJoin()}
-                  disabled={!!pendingAction}
-                  className="border-sky-800 px-5 text-sky-300 hover:border-sky-600 hover:bg-sky-950"
-                >
-                  {pendingAction === 'join' ? tr('Joining...', '正在加入…') : tr('Join', '加入')}
+                <Button type="submit" disabled={busy}>
+                  <KeyRound size={16} aria-hidden="true" />
+                  {busy ? tr('Joining…', '加入中…') : tr('Join', '加入')}
                 </Button>
-              </div>
-            </section>
+              </form>
+              <section aria-labelledby="open-battles-heading">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 id="open-battles-heading">{tr('Open battles', '公开对局')}</h3>
+                  <Button variant="ghost" size="sm" onClick={() => { play('lock'); socketRef.current?.emit('room:list') }}>
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {tr('Refresh', '刷新')}
+                  </Button>
+                </div>
+                <LobbyTable rooms={rooms} onJoin={handleJoin} disabled={busy} />
+              </section>
+            </div>
+          )}
 
-            <section aria-labelledby="open-battles-heading">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 id="open-battles-heading" className="text-sm font-bold uppercase tracking-widest text-zinc-300">{tr('Open battles', '公开对局')}</h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => socketRef.current?.emit('room:list')}
-                >
-                  <RefreshCw className="size-4" aria-hidden="true" />
-                  {tr('Refresh', '刷新')}
-                </Button>
-              </div>
-              <LobbyTable rooms={rooms} onJoin={handleJoin} />
-            </section>
-          </div>
-        </div>
+          {panel === 'guide' && (
+            <ol className="guide menu-page">
+              <li>
+                <h3>{tr('Choose a battle', '选择对手')}</h3>
+                {tr('Enter a callsign to play the computer or a friend. Share a room code for a private match.', '输入舰长代号后可挑战电脑或创建房间。关闭公开房间，用房间码邀请好友。')}
+              </li>
+              <li>
+                <h3>{tr('Deploy five ships', '部署五艘舰船')}</h3>
+                {tr('Leave a gap between ships, even diagonally. Tap twice to place on touchscreens. Any unfinished fleet deploys automatically after 90 seconds.', '舰船之间须留一格，斜角也不能相接。触屏上点一下预览，再点一次放置。90 秒后系统会自动布阵。')}
+              </li>
+              <li>
+                <h3>{tr('Sink the enemy fleet', '击沉敌方舰队')}</h3>
+                {tr('Choose an enemy square each turn. A cross marks a hit, a ring a miss. After 12 seconds a square is chosen for you. Sink all five ships first to win.', '每回合选择一个敌方格子。叉号表示命中，圆圈表示落空。12 秒内未选择则自动开火。先击沉敌方全部舰船即可获胜。')}
+              </li>
+            </ol>
+          )}
+        </section>
       </main>
       <AppFooter />
     </div>

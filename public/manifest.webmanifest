@@ -1,12 +1,12 @@
 {
   "id": "/",
-  "name": "Battleship · 海战",
+  "name": "Battleship · 大海战",
   "short_name": "Battleship",
   "scope": "/",
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#09090b",
-  "background_color": "#09090b",
+  "theme_color": "#000000",
+  "background_color": "#000000",
   "icons": [
     {
       "src": "/icons/app-192.png",

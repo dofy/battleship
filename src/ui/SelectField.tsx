@@ -10,7 +10,7 @@ type Props = {
   disabled?: boolean
   icon?: ReactNode
 } & (
-  | { preference: 'language' | 'theme'; value?: never; onPick?: never }
+  | { preference: 'language'; value?: never; onPick?: never }
   | { preference?: never; value: string; onPick: (value: string) => void }
 )
 

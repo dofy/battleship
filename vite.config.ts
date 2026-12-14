@@ -15,7 +15,10 @@ export default defineConfig({
     react(),
     tailwindcss(),
     ...(process.env.VITE_RUNTIME === 'cloudflare' ? cloudflare() : []),
-    offlineApp(packageMetadata.version, ['/favicon.svg', '/favicon.ico']),
+    offlineApp(packageMetadata.version, [
+      '/favicon.svg', '/favicon.ico', '/art/dusk.webp', '/art/dusk-portrait.webp',
+      '/art/sea.webp', '/art/fleet.webp', '/art/grain.svg', '/art/wear.svg',
+    ]),
   ],
   resolve: {
     alias: {
