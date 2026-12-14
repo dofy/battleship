@@ -195,8 +195,16 @@ export function play(cue: Cue, delayMs = 0) {
     case 'win':
     case 'lose': {
       const notes = cue === 'win' ? [262, 330, 392, 523] : [294, 220, 147, 110]
+      if (cue === 'win') {
+        wash(780, 3600, 1.12, 0.44, 0, 0.23)
+        tone(1568, 1568, 1.28, 0.066, 0.61)
+        tone(2093, 2093, 1.55, 0.043, 0.79)
+      } else {
+        wash(350, 90, 2.25, 1.16, 0, 0.31)
+        tone(119, 49, 1.32, 0.3, 0.46, { drop: 0.13 })
+      }
       notes.forEach((note, i) => {
-        const start = 0.65 + i * 0.18
+        const start = 0.07 + i * 0.18
         tone(note / 2, note / 2, 1.45, 0.21, start, { type: 'triangle', attack: 0.045 })
         tone(note, note, 1.3, 0.21, start, { attack: 0.026 })
         tone(note * 1.5, note * 1.5, 1.4, 0.085, start, { attack: 0.05 })
