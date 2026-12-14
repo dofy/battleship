@@ -1,46 +1,36 @@
-import { Languages, Moon, Sun, Monitor, Globe } from 'lucide-react'
+import { useState } from 'react'
+import { Globe, Volume2, VolumeX } from 'lucide-react'
 import { tr } from '../lib/language'
+import { setSound, soundEnabled } from '../lib/sound'
 import { Picker } from '../ui/SelectField'
 
 export default function Preferences() {
-  const { theme } = document.documentElement.dataset
-  const ThemeIcon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor
+  const [audible, setAudible] = useState(soundEnabled)
+  const Speaker = audible ? Volume2 : VolumeX
   return (
     <div className="display-settings">
+      <button
+        className="instrument"
+        type="button"
+        data-own-sound
+        aria-label={tr('Sound effects', '音效')}
+        title={audible ? tr('Mute sound effects', '关闭音效') : tr('Enable sound effects', '开启音效')}
+        aria-pressed={audible}
+        onClick={() => {
+          setSound(!audible)
+          setAudible(!audible)
+        }}
+      >
+        <Speaker size={20} aria-hidden="true" />
+      </button>
       <Picker
         label={tr('Language', '语言')}
         preference="language"
-        icon={<Languages aria-hidden="true" size={17} />}
+        icon={<Globe aria-hidden="true" size={18} />}
         options={[
-          {
-            value: 'auto',
-            label: tr('Browser default', '跟随浏览器'),
-            icon: <Globe size={17} aria-hidden="true" />,
-          },
+          { value: 'auto', label: tr('Auto', '自动') },
           { value: 'en', label: 'English' },
           { value: 'zh', label: '中文' },
-        ]}
-      />
-      <Picker
-        label={tr('Theme', '主题')}
-        preference="theme"
-        icon={<ThemeIcon aria-hidden="true" size={17} />}
-        options={[
-          {
-            value: 'auto',
-            label: tr('System', '跟随系统'),
-            icon: <Monitor size={17} aria-hidden="true" />,
-          },
-          {
-            value: 'light',
-            label: tr('Light', '浅色'),
-            icon: <Sun size={17} aria-hidden="true" />,
-          },
-          {
-            value: 'dark',
-            label: tr('Dark', '深色'),
-            icon: <Moon size={17} aria-hidden="true" />,
-          },
         ]}
       />
     </div>

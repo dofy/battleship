@@ -1,8 +1,11 @@
 import Preferences from '../components/Preferences'
+import { Crest, FleetIcon } from '../components/Insignia'
+import { play } from '../lib/sound'
+import '../styles/battle.css'
 import { usePreferences } from '../hooks/usePreferences'
 import { shipLabel, serverMessage, tr } from '../lib/language'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Anchor, Bot, CircleAlert, Copy, LogOut, RotateCcw, Share2 } from 'lucide-react'
+import { Anchor, CircleAlert, Copy, Crosshair, LogOut, RotateCcw, Share2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getSocket } from '../lib/socket'
 import type { GameSocket } from '../lib/socket'
@@ -51,7 +54,7 @@ function TurnCountdown({ deadline, active }: { deadline: number | null; active: 
       </span>
       <div className="h-1 overflow-hidden rounded-full bg-zinc-700">
         <div
-          className={`h-full origin-left rounded-full ${seconds > 0 && seconds <= 3 ? 'bg-red-500' : 'bg-sky-500'}`}
+          className={`h-full origin-left rounded-full ${seconds > 0 && seconds <= 3 ? 'bg-red-500' : 'bg-brass'}`}
           style={{ transform: `scaleX(${percentage / 100})` }}
         />
       </div>
@@ -62,9 +65,9 @@ function TurnCountdown({ deadline, active }: { deadline: number | null; active: 
 function ComputerTurnIndicator() {
   return (
     <div className="ml-3 grid h-7 w-16 shrink-0 grid-rows-[1.25rem_0.25rem] content-between text-right" role="status" aria-label={tr('Computer is thinking', '电脑正在思考')}>
-      <span className="font-mono text-xs font-bold tracking-wider text-sky-400">{tr('THINKING…', '思考中…')}</span>
+      <span className="font-mono text-xs font-bold tracking-wider text-brass">{tr('THINKING…', '思考中…')}</span>
       <div className="h-1 overflow-hidden rounded-full bg-zinc-700">
-        <div className="h-full w-1/2 animate-pulse rounded-full bg-sky-500" />
+        <div className="h-full w-1/2 animate-pulse rounded-full bg-brass" />
       </div>
     </div>
   )
@@ -101,12 +104,13 @@ export default function RoomPage() {
   const myIdRef = useRef<string | null>(null)
   const roomStateRef = useRef<RoomSnapshot | null>(null)
   const attackPendingRef = useRef(false)
+  const earliestImpact = useRef(0)
   const recordedResultRef = useRef(false)
   const { recordWin, recordLoss } = useLocalStats()
   const showToast = useToast()
 
   useEffect(() => {
-    document.title = roomId ? tr('⚓ Battleship — Room ', '⚓ 海战 · 房间 ')+roomId : tr('⚓ Battleship', '⚓ 海战')
+    document.title = roomId ? tr('Battleship — Room ', '大海战 · 房间 ')+roomId : tr('Battleship', '大海战')
   }, [roomId, lang])
 
   useEffect(() => {
@@ -147,30 +151,20 @@ export default function RoomPage() {
       const prev = roomStateRef.current
       const id = myIdRef.current
 
+      if (prev && prev.status !== nextState.status) {
+        if (nextState.status === 'placing') {
+          setMessage(() => '')
+          setBoardView('target')
+          setDefenseNotice(false)
+          play('lock')
+        }
+        if (nextState.status === 'playing') play('ready')
+      }
       if (prev && id) {
         const oldOpponent = prev.players.find(player => player && player.id !== id)
         const nextOpponent = nextState.players.find(player => player && player.id !== id)
         if (oldOpponent && !oldOpponent.connected && nextOpponent?.connected) {
           setMessage(() => nextOpponent.nickname + tr(' reconnected. Battle resumed.', ' 已重连，继续对战。'))
-        }
-
-        const oldBoard = prev.players.find(player => player?.id === id)?.board
-        const nextBoard = nextState.players.find(player => player?.id === id)?.board
-        if (oldBoard && nextBoard) {
-          outer: for (let row = 0; row < 10; row++) {
-            for (let col = 0; col < 10; col++) {
-              if (!oldBoard[row][col].attacked && nextBoard[row][col].attacked) {
-                const hit = nextBoard[row][col].hasShip
-                const coordinate = coordLabel(row, col)
-                setLastDefense({ row, col, result: hit ? 'hit' : 'miss', ts: Date.now() })
-                setDefenseNotice(true)
-                if (nextState.status !== 'finished') {
-                  setMessage(() => hit ? tr(`Incoming fire at ${coordinate} — our fleet was hit.`,`我方舰队在 ${coordinate} 被击中。`) : coordinate + tr(' — Enemy shot fell wide.', ' · 敌方未命中。'))
-                }
-                break outer
-              }
-            }
-          }
         }
       }
 
@@ -187,13 +181,29 @@ export default function RoomPage() {
       const wasAttacker = attackerId === myIdRef.current
       const coordinate = typeof row === 'number' && typeof col === 'number' ? coordLabel(row, col) : ''
 
+      if (typeof row === 'number' && typeof col === 'number') {
+        // One clock for the sound, the flash and the fracture. Network time
+        // already spent waiting for this result counts towards the flight.
+        const now = performance.now()
+        const ts = wasAttacker && !autoAttack ? Math.max(now, earliestImpact.current) : now
+        const marker: AttackMarker = {
+          row, col, ts, result: hit ? 'hit' : 'miss', sunkShipId: sunk ? shipId : undefined,
+        }
+        play(sunk ? 'sunk' : hit ? 'hit' : 'miss', ts - now)
+        if (wasAttacker) setLastAttack(marker)
+        else {
+          setLastDefense(marker)
+          setDefenseNotice(true)
+          setMessage(() => hit
+            ? tr(`Incoming fire at ${coordinate} — our fleet was hit.`, `我方舰队在 ${coordinate} 被击中。`)
+            : coordinate + tr(' — Enemy shot fell wide.', ' · 敌方未命中。'))
+        }
+      }
+
       if (wasAttacker) {
         attackPendingRef.current = false
         setAttackPending(false)
         setSelectedTarget(null)
-        if (typeof row === 'number' && typeof col === 'number') {
-          setLastAttack({ row, col, result: hit ? 'hit' : 'miss', ts: Date.now() })
-        }
       }
 
       if (sunk && sunkCells && wasAttacker) {
@@ -207,6 +217,8 @@ export default function RoomPage() {
 
       if (winner) {
         const isWinner = winnerId === myIdRef.current
+        if (!recordedResultRef.current) play(isWinner ? 'win' : 'lose')
+        if (sunk) setBoardView(isWinner ? 'target' : 'fleet')
         setGameResult(isWinner ? 'win' : 'lose')
         setRoomClosed(!!isClosed)
         setMessage(() => isClosed
@@ -302,6 +314,7 @@ export default function RoomPage() {
 
     const isConfirmedTarget = selectedTarget?.row === row && selectedTarget?.col === col
     if (confirmShots && !isConfirmedTarget) {
+      play('lock')
       setSelectedTarget({ row, col })
       setMessage(() => coordLabel(row, col) + tr(' locked — select the same sector again to fire.', ' 已锁定，再点一次即可开火。'))
       return
@@ -313,9 +326,11 @@ export default function RoomPage() {
   function fireAt(row: number, col: number): void {
     if (attackPendingRef.current) return
     const actionId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${row}-${col}`
+    earliestImpact.current = performance.now() + 145
+    play('fire')
     attackPendingRef.current = true
     setAttackPending(true)
-    setLastAttack({ row, col, result: null, ts: Date.now() })
+    setLastAttack({ row, col, result: null, ts: earliestImpact.current })
     socketRef.current?.timeout(5000).emit('game:attack', { row, col, actionId }, (error: Error | null, response?: AttackAcknowledgement) => {
       if (error || !response?.ok) {
         attackPendingRef.current = false
@@ -402,8 +417,8 @@ export default function RoomPage() {
 
   if (fatalError) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-zinc-100">
-        <div className="w-full max-w-sm rounded-xl border border-zinc-800 bg-zinc-900/90 p-6 text-center shadow-2xl shadow-black/20">
+      <main className="ocean-stage flex min-h-dvh items-center justify-center px-4 text-zinc-100">
+        <div className="deck-panel w-full max-w-sm p-6 text-center">
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full border border-red-900/60 bg-red-950/30 text-red-300">
             <CircleAlert className="size-6" aria-hidden="true" />
           </div>
@@ -419,9 +434,9 @@ export default function RoomPage() {
 
   if (!roomState) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-950 text-zinc-100">
+      <main className="ocean-stage flex min-h-dvh items-center justify-center text-zinc-100">
         <div className="space-y-3 text-center" role="status">
-          <div className="text-3xl" aria-hidden="true">⚓</div>
+          <Crest />
           <p className="tracking-widest text-zinc-400">{connectionState === 'reconnecting' ? tr('RECONNECTING…', '正在重连…') : tr('CONNECTING…', '正在连接…')}</p>
         </div>
       </main>
@@ -436,7 +451,7 @@ export default function RoomPage() {
   const opponentIsComputer = opponent?.isComputer === true
   const opponentName = opponentIsComputer ? tr('Admiral CPU', '电脑舰长') : opponent?.nickname
   const opponentConnected = opponent?.connected !== false
-  const canTarget = isMyTurn && opponentConnected && !attackPending
+  const canTarget = isMyTurn && opponentConnected && !attackPending && connectionState === 'connected'
   const visibleSunkShipIds = roomState.sunkShipIds || sunkShipIds
   const visibleSunkCells = new Set<string>(sunkCellSet)
   for (let row = 0; row < 10; row++) {
@@ -445,6 +460,7 @@ export default function RoomPage() {
       if (cell?.attacked && cell.shipId && visibleSunkShipIds.includes(cell.shipId)) visibleSunkCells.add(`${row},${col}`)
     }
   }
+  const finalShot = gameResult === 'win' ? lastAttack : lastDefense
   const defaultMessage = status === 'playing'
     ? (!opponentConnected
       ? tr('Battle paused while your opponent reconnects.', '对局暂停，等待对方重连。')
@@ -455,8 +471,14 @@ export default function RoomPage() {
           : (opponent?.nickname ?? tr('Opponent', '对手')) + tr(' has the watch…', ' 正在行动…'))
     : status === 'finished' ? tr('Battle complete.', '对局结束。') : ''
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-950 text-zinc-100">
-      {gameResult && <GameOverOverlay result={gameResult} onDismiss={dismissGameResult} />}
+    <div className="battle ocean-stage" data-status={status}>
+      {gameResult && (
+        <GameOverOverlay
+          result={gameResult}
+          onDismiss={dismissGameResult}
+          sunkAt={finalShot?.sunkShipId ? finalShot.ts : undefined}
+        />
+      )}
       <LeaveBattleDialog
         open={leaveDialogOpen}
         onOpenChange={setLeaveDialogOpen}
@@ -464,29 +486,17 @@ export default function RoomPage() {
         opponentName={opponentName}
       />
 
-      <header className="room-bar flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-4 py-3 sm:px-6 sm:py-4">
-        <div className="flex items-center gap-3">
-          <Anchor className="size-5 text-sky-400" aria-hidden="true" />
-          <span className="hidden font-mono font-bold tracking-widest text-zinc-100 min-[480px]:inline">{tr('BATTLESHIP', '海战')}</span>
+      <header className="room-bar">
+        <div className="room-identity">
+          <Crest />
+          <strong>{tr('Battleship', '大海战')}</strong>
+          <span>{isComputerBattle ? tr('VS CPU', '人机对战') : roomId}</span>
         </div>
         <Preferences />
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="text-sm text-zinc-400">
-            {!isComputerBattle && <span className="hidden sm:inline">{tr('Room', '房间')} </span>}
-            <span className="inline-flex items-center gap-1.5 font-mono font-bold tracking-widest text-sky-400">
-              {isComputerBattle && <Bot className="size-4" aria-hidden="true" />}
-              {isComputerBattle ? tr('VS CPU', '人机对战') : roomId}
-            </span>
-          </div>
-          <Button
-            onClick={handleLeave}
-            variant={status === 'playing' ? 'destructive' : 'outline'}
-            className="px-3"
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            {status === 'playing' ? tr('Forfeit', '认输') : tr('Leave', '离开')}
-          </Button>
-        </div>
+        <Button onClick={handleLeave} variant={status === 'playing' ? 'destructive' : 'outline'} className="text-sm">
+          <LogOut size={16} aria-hidden="true" />
+          {status === 'playing' ? tr('Forfeit', '认输') : tr('Leave', '离开')}
+        </Button>
       </header>
 
       {connectionState === 'reconnecting' && (
@@ -495,31 +505,36 @@ export default function RoomPage() {
         </div>
       )}
 
-      <main className="mx-auto w-full min-w-0 max-w-7xl px-3 py-3 sm:px-6 sm:py-6">
+      <main className="room-main">
         {(status === 'playing' || status === 'finished' || message) && (
-          <div className="mb-3 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm sm:mb-4">
-            <div aria-live="polite" className="flex min-h-7 items-center justify-between gap-2 text-zinc-200">
+          <div className="dispatch deck-panel" data-turn={isMyTurn}>
+            <div className="report" aria-live="polite">
+              {status === 'playing' && (
+                <strong>{!opponentConnected ? tr('Paused', '暂停') : isMyTurn ? tr('Your turn', '我方回合') : tr('Enemy turn', '敌方回合')}</strong>
+              )}
               <span>{message || defaultMessage}</span>
-              {status === 'playing' && (opponentIsComputer && !isMyTurn
-                ? <ComputerTurnIndicator />
-                : <TurnCountdown active={opponentConnected} deadline={roomState.turnDeadline} />)}
             </div>
+            {status === 'playing' && (opponentIsComputer && !isMyTurn
+              ? <ComputerTurnIndicator />
+              : <TurnCountdown active={opponentConnected} deadline={roomState.turnDeadline} />)}
           </div>
         )}
 
         {status === 'waiting' && (
-          <section className="flex flex-col items-center justify-center space-y-4 py-12 text-center sm:py-20">
-            <div className="text-4xl" aria-hidden="true">⚓</div>
-            <div>
-              <h1 className="text-lg font-medium tracking-widest text-zinc-200">{tr('ALL HANDS, STAND BY', '全员就位')}</h1>
-              <p className="mt-2 text-sm text-zinc-400">{tr('Awaiting an opposing captain · Share code', '等待对手加入 · 分享房间码')} <span className="font-mono font-bold tracking-widest text-sky-400">{roomId}</span></p>
-            </div>
-            <div className="flex w-full max-w-xs flex-col gap-2 sm:flex-row">
-              <Button variant="outline" onClick={copyInvite} className="w-full sm:flex-1">
+          <section className="waiting deck-panel">
+            <div className="beacon"><FleetIcon type="join" /></div>
+            <h1 className="text-2xl font-semibold">{tr('Waiting for a captain', '等待对手加入')}</h1>
+            <p className="text-sm text-slate-300">
+              {roomState.isPublic ? tr('Room listed publicly. You can also share this code.', '房间已公开，也可分享房间码邀请好友。')
+                : tr('Private room. Share the code or invite link.', '私密房间，请分享房间码或邀请链接。')}
+            </p>
+            <strong className="select-all font-mono text-4xl tracking-widest text-brass">{roomId}</strong>
+            <div className="flex w-full flex-wrap justify-center gap-2">
+              <Button variant="outline" onClick={copyInvite} className="flex-1 text-sm">
                 <Copy className="size-4" aria-hidden="true" />
-                {copied ? tr('Copied!', '已复制') : tr('Copy link', '复制链接')}
+                {copied ? tr('Copied', '已复制') : tr('Copy link', '复制链接')}
               </Button>
-              <Button onClick={shareInvite} className="w-full sm:flex-1">
+              <Button onClick={shareInvite} className="flex-1 text-sm">
                 <Share2 className="size-4" aria-hidden="true" />
                 {tr('Share invite', '分享邀请')}
               </Button>
@@ -534,32 +549,34 @@ export default function RoomPage() {
         )}
 
         {(status === 'playing' || status === 'finished') && me && opponent && (
-          <section className="space-y-3">
+          <section className="battle-charts">
             <GameStats roomState={roomState} myId={myId} sunkShipIds={visibleSunkShipIds} />
 
-            <div className="grid grid-cols-2 gap-2 lg:hidden" aria-label={tr('Board view', '棋盘视图')}>
+            <div className="grid grid-cols-2 gap-2 md:hidden" aria-label={tr('Board view', '棋盘视图')}>
               <Button
                 aria-pressed={boardView === 'target'}
                 onClick={() => setBoardView('target')}
                 variant={boardView === 'target' ? 'tactical' : 'outline'}
-                className={boardView === 'target' ? 'border-sky-500' : 'bg-zinc-900'}
               >
+                <Crosshair size={18} aria-hidden="true" />
                 {tr('Target Grid', '目标海域')}
               </Button>
               <Button
                 aria-pressed={boardView === 'fleet'}
                 onClick={() => { setBoardView('fleet'); setDefenseNotice(false) }}
-                variant="outline"
-                className={`relative ${boardView === 'fleet' ? 'border-teal-500 bg-teal-950 text-teal-200' : 'bg-zinc-900'}`}
+                variant={boardView === 'fleet' ? 'tactical' : 'outline'}
+                className="relative"
               >
+                <Anchor size={18} aria-hidden="true" />
                 {tr('My Fleet', '我方舰队')}
                 {defenseNotice && boardView !== 'fleet' && <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-red-400" aria-label={tr('New attack on your fleet', '我方舰队遭到攻击')} />}
               </Button>
             </div>
 
-            <div className="grid items-start justify-items-center gap-4 lg:grid-cols-2 lg:gap-6">
-              <div className={`w-full min-w-0 ${boardView === 'target' ? 'block' : 'hidden lg:block'}`}>
+            <div className="grid items-start gap-6 md:grid-cols-2">
+              <div className={`w-full min-w-0 ${boardView === 'target' ? 'block' : 'hidden md:block'}`}>
                 <Board
+                  enemy
                   board={opponent.board}
                   onCellClick={handleTargetSelect}
                   interactive={canTarget}
@@ -569,7 +586,7 @@ export default function RoomPage() {
                   pendingCell={attackPending && lastAttack?.result === null ? lastAttack : null}
                   sunkCells={visibleSunkCells}
                   headerAction={status === 'playing' ? (
-                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800">
+                    <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 text-xs text-slate-300 hover:text-white">
                       <span>{tr('Confirm', '二次确认')}</span>
                       <Switch
                         checked={confirmShots}
@@ -581,8 +598,8 @@ export default function RoomPage() {
                   ) : undefined}
                 />
               </div>
-              <div className={`w-full min-w-0 ${boardView === 'fleet' ? 'block' : 'hidden lg:block'}`}>
-                <Board board={me.board} label={tr('Fleet: ', '我方舰队 · ')+me.nickname} lastAttack={lastDefense} shake={lastDefense?.result === 'hit' ? lastDefense.ts : null} />
+              <div className={`w-full min-w-0 ${boardView === 'fleet' ? 'block' : 'hidden md:block'}`}>
+                <Board board={me.board} label={tr('Fleet: ', '我方舰队 · ')+me.nickname} lastAttack={lastDefense} />
               </div>
             </div>
 
@@ -590,11 +607,11 @@ export default function RoomPage() {
         )}
 
         {status === 'finished' && (
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
             {roomState.canRematch && !roomClosed && (
               <Button onClick={handleRematch} size="lg" className="tracking-widest">
                 <RotateCcw className="size-4" aria-hidden="true" />
-                {tr('REMATCH', '再来一局')} <span className="ml-1 text-sm font-normal text-sky-200">({rematchVotes.votes}/{rematchVotes.total})</span>
+                {tr('Rematch', '再来一局')} <span className="text-sm font-medium tracking-normal">({rematchVotes.votes}/{rematchVotes.total})</span>
               </Button>
             )}
             <Button onClick={handleLeave} variant="secondary" size="lg">

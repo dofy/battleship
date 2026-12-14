@@ -1,10 +1,13 @@
 import { tr } from '../lib/language'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { Crosshair } from 'lucide-react'
+import { Anchor, Crosshair } from 'lucide-react'
 import type { BoardCell, Coordinate, Direction, GameBoard } from '../shared/types'
 import { SHIPS } from '../shared/shipUtils'
+import { CompassRose } from './Insignia'
 import { BoardShip } from './ShipArtwork'
+import HitEffect from './HitEffect'
+import { FRACTURE_MS, fracturePoint } from '../lib/impact'
 import type { ShipVisualState } from './ShipArtwork'
 
 const COLS = ['A','B','C','D','E','F','G','H','I','J']
@@ -12,13 +15,13 @@ const COLS = ['A','B','C','D','E','F','G','H','I','J']
 export interface AttackMarker extends Coordinate {
   result: 'hit' | 'miss' | null
   ts: number
+  sunkShipId?: string
 }
 
 export interface PreviewCell {
   r: number
   c: number
   isBow: boolean
-  isStern: boolean
   shipDir: Direction
 }
 
@@ -29,7 +32,7 @@ export interface BoardPreview {
   size: number
 }
 
-interface ShipVisual {
+interface ShipVisual extends Coordinate {
   shipId: string
   size: number
   direction: Direction
@@ -38,6 +41,7 @@ interface ShipVisual {
 
 interface BoardProps {
   board: GameBoard
+  fleetRevision?: number
   onCellClick?: (row: number, col: number) => void
   interactive?: boolean
   label?: string
@@ -46,9 +50,9 @@ interface BoardProps {
   onBoardLeave?: () => void
   preview?: BoardPreview | null
   sunkCells?: Set<string>
-  shake?: number | null
   selectedCell?: Coordinate | null
   pendingCell?: Coordinate | null
+  enemy?: boolean
   headerAction?: ReactNode
 }
 
@@ -57,20 +61,25 @@ function coordinateLabel(row: number, col: number): string {
 }
 
 function Board({
-  board, onCellClick, interactive = false, label, lastAttack,
-  onCellHover, onBoardLeave, preview, sunkCells, shake, selectedCell, pendingCell, headerAction,
+  board, fleetRevision, onCellClick, interactive = false, label, lastAttack,
+  onCellHover, onBoardLeave, preview, sunkCells, selectedCell, pendingCell, headerAction, enemy,
 }: BoardProps) {
-  const [isShaking, setIsShaking] = useState(false)
+  const [aim, setAim] = useState<Coordinate | null>(null)
+  const shell = useRef<HTMLDivElement>(null)
   const [focusCell, setFocusCell] = useState({ row: 0, col: 0 })
-  const lastShakeRef = useRef<number | null>(null)
   const cellRefs = useRef(new Map<string, HTMLButtonElement>())
 
   useEffect(() => {
-    if (shake && shake !== lastShakeRef.current) {
-      lastShakeRef.current = shake
-      setIsShaking(true)
-    }
-  }, [shake])
+    if (!shell.current || lastAttack?.result !== 'hit' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const sunk = !!lastAttack.sunkShipId
+    if (enemy && !sunk) return
+    const delay = lastAttack.ts + (sunk ? FRACTURE_MS : 0) - performance.now()
+    const shake = shell.current.animate(
+      ['0', '-3px 1px', '3px -2px', '-2px', '1px', '0'].map(translate => ({ translate })),
+      { duration: 320, delay },
+    )
+    return () => shake.cancel()
+  }, [enemy, lastAttack])
 
   useEffect(() => {
     if (!interactive || !board[focusCell.row]?.[focusCell.col]?.attacked) return
@@ -98,7 +107,7 @@ function Board({
       groups.set(cell.shipId, cells)
     }))
 
-    const visuals = new Map<string, ShipVisual>()
+    const visuals: ShipVisual[] = []
     groups.forEach((cells, shipId) => {
       const definition = SHIPS.find(ship => ship.id === shipId)
       if (!definition || cells.length !== definition.size) return
@@ -106,56 +115,21 @@ function Board({
       const vertical = cells.every(cell => cell.col === cells[0].col)
       if (!horizontal && !vertical) return
       const direction: Direction = horizontal ? 'H' : 'V'
-      const origin = cells.reduce((current, cell) => (
-        cell.row < current.row || (cell.row === current.row && cell.col < current.col) ? cell : current
-      ))
+      // Cells were collected in row-major order, so the first is the origin.
+      const { row, col } = cells[0]
       const hits = cells.filter(cell => cell.attacked).length
       const state: ShipVisualState = hits === cells.length ? 'sunk' : hits > 0 ? 'damaged' : 'afloat'
-      visuals.set(`${origin.row},${origin.col}`, { shipId, size: cells.length, direction, state })
+      visuals.push({ row, col, shipId, size: cells.length, direction, state })
     })
     return visuals
   }, [board])
 
-  function shipShape(cell: Pick<BoardCell, 'hasShip' | 'isBow' | 'isStern' | 'shipDir'>): string {
-    if (!cell.hasShip) return 'rounded-sm'
-    if (!cell.isBow && !cell.isStern) return 'rounded-none'
-    if (cell.shipDir === 'H') {
-      if (cell.isBow) return 'rounded-l-full rounded-r-none'
-      if (cell.isStern) return 'rounded-r-lg rounded-l-none'
-    } else {
-      if (cell.isBow) return 'rounded-t-full rounded-b-none'
-      if (cell.isStern) return 'rounded-b-lg rounded-t-none'
-    }
-    return 'rounded-sm'
-  }
-
   function cellClass(cell: BoardCell, row: number, col: number): string {
-    const isSunk = sunkCells?.has(`${row},${col}`)
-    const selected = selectedCell?.row === row && selectedCell?.col === col
-    const pending = pendingCell?.row === row && pendingCell?.col === col
-    const base = 'board-cell relative flex items-center justify-center overflow-visible rounded-sm border p-0 text-xs font-bold transition-colors focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 sm:text-sm '
-    const selection = selected || pending
-      ? ' !border-amber-300 !bg-amber-400/25 z-10 outline outline-2 outline-offset-2 outline-amber-300 shadow-[inset_0_0_12px_rgba(251,191,36,0.35)]'
-      : ''
-    if (isSunk && cell.attacked && cell.hasShip) return base + 'bg-orange-950 border-orange-700 text-orange-300 cursor-default' + selection
-    if (cell.attacked && cell.hasShip) return base + 'bg-red-950 border-red-800 text-red-100 cursor-default' + selection
-    if (cell.attacked && !cell.hasShip) return base + 'bg-zinc-800 border-zinc-700 text-zinc-400 cursor-default' + selection
-    if (cell.hasShip) return base + 'bg-zinc-900 border-zinc-800 cursor-default' + selection
-    if (interactive) return base + 'bg-zinc-900 border-zinc-800 cursor-crosshair hover:bg-zinc-700 hover:border-sky-500 active:bg-sky-950' + selection
-    return base + 'bg-zinc-900 border-zinc-800 cursor-default' + selection
-  }
-
-  function previewClass(previewCell: PreviewCell, valid: boolean): string {
-    const shape = shipShape({
-      hasShip: true,
-      isBow: previewCell.isBow,
-      isStern: previewCell.isStern,
-      shipDir: previewCell.shipDir,
-    })
-    const color = valid
-      ? 'bg-teal-600/40 border-teal-400/60'
-      : 'bg-red-600/40 border-red-400/60'
-    return `board-cell border ${shape} ${color} flex items-center justify-center relative overflow-visible transition-colors`
+    if (cell.attacked) {
+      if (sunkCells?.has(`${row},${col}`)) return 'board-cell sunk'
+      return cell.hasShip ? 'board-cell hit' : 'board-cell miss'
+    }
+    return 'board-cell'
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, row: number, col: number): void {
@@ -179,57 +153,83 @@ function Board({
         target.focus()
         return
       }
-      if (nextRow === 0 || nextRow === 9 || nextCol === 0 || nextCol === 9) return
+      if ((move[0] && (nextRow === 0 || nextRow === 9)) || (move[1] && (nextCol === 0 || nextCol === 9))) return
     }
   }
 
+  // Keep the lock visible on touch devices even after focus moves to the toolbar.
+  const cursor = enemy && interactive && aim && !board[aim.row][aim.col].attacked ? aim : null
+  const sight = pendingCell ?? selectedCell ?? cursor
+  const hit = lastAttack?.result === 'hit' ? lastAttack : null
+  const sinking = hit?.sunkShipId ? shipVisuals.find(ship => ship.shipId === hit.sunkShipId && ship.state === 'sunk') : null
+  const fracture = sinking && fracturePoint(sinking)
+
   return (
-    <section className="board-section w-full max-w-full overflow-x-auto pb-1 text-center">
+    <section className="board-section" data-enemy={enemy} data-active={interactive}>
       {label && (
-        <div className={`mx-auto mb-2 flex min-h-11 w-full max-w-[30rem] items-center gap-3 ${headerAction ? 'justify-between' : 'justify-center'}`}>
-          <h2 className={`text-sm tracking-wide text-zinc-400 ${headerAction ? 'min-w-0 truncate text-left' : 'text-center'}`}>
-            {label}
-          </h2>
+        <div className="board-heading">
+          {enemy ? <Crosshair size={20} aria-hidden="true" /> : <Anchor size={20} aria-hidden="true" />}
+          <h2 className="min-w-0 flex-1 truncate">{label}</h2>
           {headerAction}
         </div>
       )}
       <div
-        className={`board-shell inline-block p-1.5 sm:p-2 bg-zinc-900 border border-zinc-700 rounded-lg ${isShaking ? 'shake-board' : ''}`}
-        onMouseLeave={onBoardLeave}
-        onAnimationEnd={() => setIsShaking(false)}
-        style={{ touchAction: 'manipulation' }}
+        ref={shell}
+        className="board-shell"
+        onMouseLeave={() => {
+          setAim(null)
+          onBoardLeave?.()
+        }}
       >
-        <div className="flex ml-6 sm:ml-7 mb-0.5" aria-hidden="true">
-          {COLS.map(col => (
-            <div key={col} className="column-label text-center text-xs text-zinc-400 font-mono">{col}</div>
-          ))}
+        <div className="column-labels" aria-hidden="true">
+          <span className="chart-key">{sight ? coordinateLabel(sight.row, sight.col) : '✦'}</span>
+          {COLS.map((col, i) => <div key={col} className="column-label" data-lit={sight?.col === i}>{col}</div>)}
         </div>
         <div role="grid" aria-label={label || tr('Battleship grid', '海战棋盘')}>
+          {enemy && <div className="chart-rose" aria-hidden="true"><CompassRose /></div>}
+          {/* The last placement switches all cells from buttons to divs.
+              Keep already launched ships mounted when that happens. */}
+          <div className="fleet-layer" aria-hidden="true" key={fleetRevision}>
+            {shipVisuals.map(ship => (
+              <BoardShip
+                key={ship.shipId}
+                {...ship}
+                launch={fleetRevision !== undefined}
+                sunkAt={ship === sinking ? hit?.ts : undefined}
+              />
+            ))}
+          </div>
+          {hit && (
+            <HitEffect
+              key={hit.ts}
+              row={hit.row}
+              col={hit.col}
+              start={hit.ts}
+              fractureX={fracture?.x}
+              fractureY={fracture?.y}
+            />
+          )}
           {board.map((row, rowIndex) => (
             <div key={rowIndex} role="row" className="flex items-center">
-              <div aria-hidden="true" className="w-6 sm:w-7 text-xs text-zinc-400 text-right pr-1 font-mono">
+              <div aria-hidden="true" className="row-label" data-lit={sight?.row === rowIndex}>
                 {rowIndex + 1}
               </div>
               {row.map((cell, colIndex) => {
                 const key = `${rowIndex},${colIndex}`
                 const previewCell = previewMap?.get(key)
-                const shipVisual = shipVisuals.get(key)
                 const previewVisual = previewCell?.isBow && preview && preview.cells.length === preview.size
                 const isTarget = lastAttack?.row === rowIndex && lastAttack?.col === colIndex && lastAttack.result
                 const isSelected = selectedCell?.row === rowIndex && selectedCell?.col === colIndex
                 const isPending = pendingCell?.row === rowIndex && pendingCell?.col === colIndex
                 const isHighlighted = isSelected || isPending
+                const tracking = sight?.row === rowIndex || sight?.col === colIndex
+                const underCursor = !selectedCell && cursor?.row === rowIndex && cursor?.col === colIndex
+                const className = previewCell
+                  ? `board-cell preview ${preview?.valid ? 'valid' : 'invalid'}`
+                  : cellClass(cell, rowIndex, colIndex) + (isTarget ? ' latest' : '')
                 const cellLabel = `${coordinateLabel(rowIndex, colIndex)}, ${cell.attacked ? (cell.hasShip ? tr('hit', '命中') : tr('miss', '未命中')) : isPending ? tr('shot fired; awaiting result', '已开火，等待结果') : isSelected ? tr('target locked; activate again to fire', '已锁定，再次选择即可开火') : tr('not attacked', '尚未攻击')}`
                 const content = (
                   <>
-                    {shipVisual && (
-                      <BoardShip
-                        shipId={shipVisual.shipId}
-                        size={shipVisual.size}
-                        direction={shipVisual.direction}
-                        state={shipVisual.state}
-                      />
-                    )}
                     {previewVisual && (
                       <BoardShip
                         shipId={preview.shipId}
@@ -238,17 +238,14 @@ function Board({
                         state={preview.valid ? 'preview' : 'invalid'}
                       />
                     )}
-                    {!previewCell && cell.attacked && cell.hasShip && <span aria-hidden="true" className="relative z-10">●</span>}
-                    {!previewCell && cell.attacked && !cell.hasShip && <span aria-hidden="true" className="relative z-10 text-zinc-400">·</span>}
-                    {isHighlighted && !cell.attacked && !previewCell && (
+                    {!previewCell && cell.attacked && cell.hasShip && <span aria-hidden="true" className="impact" />}
+                    {!previewCell && cell.attacked && !cell.hasShip && <span aria-hidden="true" className="splash" />}
+                    {(isHighlighted || underCursor) && !cell.attacked && !previewCell && (
                       <Crosshair
                         aria-hidden="true"
-                        className="target-lock-marker relative z-20 size-5 text-amber-200 drop-shadow-[0_0_5px_rgba(253,230,138,0.95)]"
+                        className={`reticle ${isHighlighted ? 'target-lock-marker' : ''}`}
                         strokeWidth={2.75}
                       />
-                    )}
-                    {isTarget && lastAttack.result === 'hit' && (
-                      <div key={`hfx-${lastAttack.ts}`} className="hit-fx" aria-hidden="true">💥</div>
                     )}
                     {isTarget && lastAttack.result === 'miss' && (
                       <div key={`mfx-${lastAttack.ts}`} className="miss-ring" aria-hidden="true" />
@@ -269,11 +266,22 @@ function Board({
                       aria-label={cellLabel}
                       aria-selected={isHighlighted}
                       tabIndex={focusCell.row === rowIndex && focusCell.col === colIndex ? 0 : -1}
-                      className={previewCell ? previewClass(previewCell, preview?.valid ?? false) : cellClass(cell, rowIndex, colIndex)}
-                      onFocus={() => setFocusCell({ row: rowIndex, col: colIndex })}
+                      className={className}
+                      data-tracking={tracking}
+                      onFocus={event => {
+                        setFocusCell({ row: rowIndex, col: colIndex })
+                        if (event.currentTarget.matches(':focus-visible')) {
+                          if (enemy) setAim({ row: rowIndex, col: colIndex })
+                          onCellHover?.(rowIndex, colIndex)
+                        }
+                      }}
+                      onBlur={() => { setAim(null); onBoardLeave?.() }}
                       onKeyDown={event => handleKeyDown(event, rowIndex, colIndex)}
                       onClick={() => onCellClick?.(rowIndex, colIndex)}
-                      onMouseEnter={() => onCellHover?.(rowIndex, colIndex)}
+                      onPointerEnter={event => {
+                        if (event.pointerType === 'mouse' && enemy) setAim({ row: rowIndex, col: colIndex })
+                        onCellHover?.(rowIndex, colIndex)
+                      }}
                     >
                       {content}
                     </button>
@@ -285,8 +293,8 @@ function Board({
                     key={colIndex}
                     role="gridcell"
                     aria-label={cellLabel}
-                    className={previewCell ? previewClass(previewCell, preview?.valid ?? false) : cellClass(cell, rowIndex, colIndex)}
-                    onMouseEnter={() => onCellHover?.(rowIndex, colIndex)}
+                    className={className}
+                    onPointerEnter={() => setAim(null)}
                   >
                     {content}
                   </div>

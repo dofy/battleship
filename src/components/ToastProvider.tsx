@@ -23,7 +23,7 @@ export function useToast() {
 }
 
 export default function ToastProvider({ children }: { children: ReactNode }) {
-  const { color, lang } = usePreferences()
+  const { lang } = usePreferences()
   useEffect(() => {
     toast.dismiss()
   }, [lang])
@@ -37,7 +37,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={showToast}>
       {children}
       <Toaster
-        theme={color}
+        theme="dark"
         position="top-right"
         closeButton
         visibleToasts={3}

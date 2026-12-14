@@ -1,0 +1,380 @@
+.battle {
+  --chart-size: clamp(24rem, calc(100dvh - 20rem), 34rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.battle[data-status=waiting] {
+  background: #000 url('/art/dusk.webp') 25% center / cover;
+  box-shadow: inset 0 0 0 100vmax #0005;
+}
+.room-bar, .room-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.room-bar {
+  padding: 12px 40px;
+  border-bottom: 1px solid var(--edge);
+  background: #0006;
+}
+.room-identity { margin-right: auto; }
+.room-identity .crest { width: 6rem; }
+.room-identity strong { font-size: 18px; text-transform: uppercase; letter-spacing: .1em; }
+.room-identity span {
+  border-left: 1px solid var(--edge);
+  padding-left: 12px;
+  color: var(--color-brass);
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+.room-main {
+  width: min(100% - 48px, 2 * var(--chart-size) + 24px);
+  margin: auto;
+  padding-block: 24px;
+}
+.waiting, .result {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 32px;
+  gap: 16px;
+  width: min(100%, 26rem);
+}
+.waiting { margin: auto; }
+.beacon { position: relative; display: grid; place-items: center; width: 5rem; aspect-ratio: 1; }
+.beacon .fleet-icon { width: 4rem; color: var(--color-brass); }
+.beacon::before, .beacon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--color-brass);
+  animation: broadcast 2.4s var(--ease-deck) infinite;
+}
+.beacon::after { animation-delay: -1.2s; }
+@keyframes broadcast {
+  from { opacity: .8; transform: scale(.65); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+
+.deployment {
+  display: grid;
+  width: min(100%, 58rem);
+  grid-template-columns: minmax(18rem, .8fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 24px 32px;
+}
+.deployment-time { grid-column: 1 / -1; }
+.placement-chart { grid-column: 2; grid-row: 2; }
+.placement-hint {
+  margin-top: 12px;
+  color: var(--color-slate-300);
+  font-size: 14px;
+  text-align: center;
+}
+.manifest { padding: 16px; display: grid; gap: 16px; min-width: 0; }
+.fleet-list { display: grid; gap: 4px; }
+.manifest-ship {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 3.25rem;
+  padding: 8px 12px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  color: var(--color-slate-300);
+  font-size: 14px;
+}
+.manifest-ship .ship-art { height: 1.75em; width: var(--length); }
+.ship-length { display: flex; gap: 2px; color: var(--color-slate-400); }
+.ship-length i { width: 6px; height: 8px; background: currentColor; border-radius: 1px; }
+.manifest-ship[aria-current] .ship-length { color: inherit; }
+.manifest-ship[data-placed=true] .ship-length { display: none; }
+.manifest-ship[data-placed=true] .ship-name { color: var(--color-teal-200); }
+.manifest-ship[aria-current] {
+  color: var(--color-brass);
+  border-color: currentColor;
+  background: rgb(239 191 116 / 8%);
+}
+
+.dispatch, .battle-stats, .report, .enemy-manifest, .board-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dispatch {
+  font-size: 14px;
+  min-height: 3.5rem;
+  padding: 8px 16px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.report strong {
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--color-slate-300);
+  padding-right: 16px;
+  border-right: 1px solid var(--edge);
+}
+.dispatch[data-turn=true] strong { color: var(--color-brass); }
+.battle-charts { display: grid; gap: 12px; }
+.battle-stats { font-size: 14px; white-space: nowrap; color: var(--color-slate-300); margin-top: 12px; }
+.battle-stats b { margin-left: 4px; font-size: 16px; color: var(--color-brass); }
+.enemy-manifest { gap: 8px; }
+.enemy-manifest svg { height: 1.25em; }
+.enemy-manifest [data-sunk=true] { position: relative; }
+.enemy-manifest [data-sunk=true]::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  height: 2px;
+  background: var(--color-orange-400);
+  transform: rotate(-20deg);
+}
+.board-section {
+  container-type: inline-size;
+  width: 100%;
+  margin-inline: auto;
+  --chart-ink: #94dbd3;
+  --grid-line: rgb(140 213 220 / 32%);
+}
+.board-section[data-enemy=true] { --chart-ink: var(--color-brass); }
+.board-heading {
+  gap: 8px;
+  min-height: 3rem;
+  color: var(--chart-ink);
+  font-weight: 600;
+}
+.board-shell {
+  /* Keep the water continuous under all 100 cells. The extra space is for the axes. */
+  --axis: 1.5rem;
+  --cell-size: calc((100cqw - var(--axis) - 2rem - 2px) / 10);
+  padding: 16px;
+  color: var(--color-slate-200);
+  font-size: 12px;
+  font-weight: 600;
+  touch-action: manipulation;
+  user-select: none;
+  background-color: var(--pane);
+  border: 1px solid var(--edge);
+  position: relative;
+  box-shadow: 0 8px 32px #0004, inset 0 0 0 4px #0003;
+}
+.board-shell::before, .board-shell::after {
+  content: '';
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  color: var(--chart-ink);
+  pointer-events: none;
+}
+.board-shell::before { left: -1px; top: -1px; border-top: 2px solid; border-left: 2px solid; }
+.board-shell::after { right: -1px; bottom: -1px; border-bottom: 2px solid; border-right: 2px solid; }
+.board-section[data-active=true] .board-shell { border-color: color-mix(in srgb, var(--chart-ink) 60%, transparent); }
+.column-labels { display: flex; }
+.chart-key {
+  width: var(--axis);
+  color: var(--chart-ink);
+  margin-left: -4px;
+  margin-right: 4px;
+  text-align: center;
+}
+[data-lit=true] { color: var(--chart-ink); text-shadow: 0 0 8px currentColor; }
+.chart-rose {
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 0 var(--axis);
+  display: grid;
+  place-items: center;
+}
+.chart-rose .compass { display: block; position: static; width: 56%; opacity: .12; color: #92c6da; }
+.board-shell [role=row]:nth-last-child(5) .board-cell { border-top: 1px solid #a5d2e633; }
+.board-cell:nth-last-child(5) { border-left: 1px solid #a5d2e633; }
+.column-label { width: var(--cell-size); text-align: center; height: var(--axis); }
+.row-label { width: var(--axis); text-align: center; padding-right: 8px; }
+.board-shell [role=grid] {
+  position: relative;
+  isolation: isolate;
+}
+.board-shell [role=grid]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--axis);
+  z-index: -1;
+  background: #133743 url('/art/sea.webp') center / cover;
+  background-blend-mode: screen;
+  box-shadow: inset 1px 1px var(--grid-line), inset 0 0 64px #0006;
+}
+.board-section[data-enemy=true] [role=grid]::before { background-color: #112739; }
+.board-cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-shadow: inset -1px -1px var(--grid-line);
+  transition: background-color 200ms;
+}
+button.board-cell:not(:disabled) { cursor: crosshair; }
+@media (hover: hover) {
+  button.board-cell:not(.preview):hover { background: rgb(239 191 116 / 28%); outline: 1px solid var(--chart-ink); outline-offset: -1px; }
+}
+.board-cell[data-tracking=true] { background-color: rgb(232 187 115 / 13%); }
+.reticle { width: 64%; height: 64%; z-index: 12; color: var(--color-brass); pointer-events: none; }
+.board-cell:focus-visible, .board-cell[aria-selected=true] {
+  outline: 2px solid var(--color-brass);
+  outline-offset: -2px;
+}
+.board-cell[aria-selected=true] { background: rgb(239 191 116 / 20%); }
+.board-cell.latest::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px solid var(--color-brass);
+  clip-path: polygon(0 0, 30% 0, 30% 30%, 70% 30%, 70% 0, 100% 0, 100% 30%, 70% 30%, 70% 70%, 100% 70%, 100% 100%, 70% 100%, 70% 70%, 30% 70%, 30% 100%, 0 100%, 0 70%, 30% 70%, 30% 30%, 0 30%);
+  z-index: 10;
+}
+.board-cell.valid { background-color: #3bd2bc55; }
+.board-cell.invalid, .board-cell.hit { background-color: #df433999; }
+.board-cell.sunk { background-color: #99432a80; }
+.board-cell.sunk .impact { width: 38%; height: 38%; }
+.board-cell.miss { background-color: #02061745; }
+.impact, .splash, .miss-ring { position: absolute; pointer-events: none; z-index: 10; }
+.impact {
+  width: 48%;
+  height: 48%;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #fb703d99;
+  background: #822113bb;
+}
+.impact::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  background: #ffede0;
+  clip-path: polygon(0 16%,16% 0,50% 34%,84% 0,100% 16%,66% 50%,100% 84%,84% 100%,50% 66%,16% 100%,0 84%,34% 50%);
+}
+.splash { width: 28%; height: 28%; border: 2px solid #bad9e9; border-radius: 50%; }
+.impact-canvas {
+  position: absolute;
+  inset: 0 0 0 var(--axis);
+  width: calc(100% - var(--axis));
+  height: 100%;
+  z-index: 20;
+  pointer-events: none;
+}
+.miss-ring {
+  inset: 16%;
+  opacity: 0;
+  border-radius: 50%;
+  z-index: 20;
+  border: 2px solid #b3ecff;
+  animation: ripple .75s var(--ease-deck) forwards;
+}
+.target-lock-marker { animation: target-lock-pulse .9s ease-in-out infinite; }
+
+.battle-dialog-overlay { animation: overlay-in 300ms both; }
+.battle-dialog-content { animation: battle-dialog-in 300ms var(--ease-deck) both; overflow-wrap: anywhere; }
+.result {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 50;
+  translate: -50% -50%;
+  max-width: calc(100% - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  gap: 24px;
+}
+.result .crest { color: var(--color-slate-400); }
+.result .medal { width: 6rem; }
+.result[data-win=true] { color: var(--color-brass); border-color: currentColor; }
+
+@media (max-width: 959px) {
+  .room-bar { padding: 8px 16px; }
+  .room-main { width: calc(100% - 24px); padding-block: 12px; }
+  .deployment { gap: 16px; }
+  .manifest { padding: 12px; gap: 8px; }
+  .manifest-ship { min-height: 2.75rem; padding-inline: 8px; gap: 8px; }
+  .board-shell { padding: 8px; --cell-size: calc((100cqw - var(--axis) - 1rem - 2px) / 10); }
+}
+@media (max-width: 767px) {
+  .room-bar { gap: 8px; padding-inline: 12px; }
+  .room-identity .crest { width: 4.5rem; }
+  .room-identity strong { display: none; }
+  .room-identity span { border: 0; padding: 0; font-size: 14px; }
+  .room-bar > button { min-height: 2.5rem; padding-inline: 8px; }
+  .room-main { max-width: 31rem; }
+  .deployment { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+  .fleet-list { grid-template-columns: 1.45fr 1.2fr 1fr 1fr .85fr; }
+  .manifest-ship {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 2px;
+    font-size: 12px;
+    min-height: 2.75rem;
+    gap: 4px;
+    min-width: 0;
+  }
+  .manifest-ship .ship-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .manifest-ship .ship-art { height: 1.3em; width: 95%; }
+  .manifest-ship .ship-length i { width: 4px; height: 6px; }
+  .manifest-ship svg:last-child { height: 10px; }
+  .placement-hint { margin-top: 8px; font-size: 12px; }
+  .board-heading { min-height: 2.75rem; font-size: 14px; }
+  .battle-stats, .enemy-manifest, .dispatch { gap: 8px; }
+  .battle-stats { font-size: 12px; }
+  .battle-stats b { margin-left: 0; font-size: 14px; }
+  .enemy-manifest { font-size: min(2.8vw, 14px); gap: 4px; }
+  .dispatch { padding: 8px 12px; }
+  .report { align-items: start; flex-direction: column; gap: 2px; font-size: 12px; }
+  .report strong { font-size: 14px; border: none; }
+  .waiting { padding: 16px; }
+}
+@media (max-width: 440px) {
+  .room-identity .crest { display: none; }
+  .manifest button { font-size: 14px; }
+  .manifest h2 { font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .enemy-manifest { font-size: 2.5vw; }
+  .battle-stats { gap: 4px; }
+  .room-bar { gap: 4px; }
+}
+@media (min-width: 768px) and (max-height: 800px) {
+  .room-main { padding-block: 12px; }
+  .room-bar { padding-block: 8px; }
+  .battle { --chart-size: clamp(22rem, calc(100dvh - 18rem), 34rem); }
+  .deployment { width: min(100%, 53rem); gap: 16px 24px; }
+  .manifest-ship { min-height: 2.75rem; }
+}
+@media (max-width: 767px) and (max-height: 710px) {
+  .room-main { padding-block: 8px; }
+  .battle-charts, .deployment { gap: 8px; }
+  .battle-stats { margin-top: 8px; }
+  .battle .app-footer { padding-block: 8px; }
+  .placement-hint { margin-top: 4px; }
+  .manifest { padding: 8px; }
+}
+@keyframes ripple {
+  0% { transform: scale(0.2); opacity: 1; border-width: 4px; }
+  100% { transform: scale(2.8); opacity: 0; border-width: 1px; }
+}
+
+@keyframes target-lock-pulse {
+  0%, 100% { transform: scale(0.88); opacity: 0.82; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes battle-dialog-in {
+  from { scale: 0.97; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}

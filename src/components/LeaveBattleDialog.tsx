@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import { tr } from '../lib/language'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { Button } from './ui/button'
@@ -19,10 +20,10 @@ export default function LeaveBattleDialog({
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
         <AlertDialog.Overlay className="battle-dialog-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-sm" />
-        <AlertDialog.Content className="battle-dialog-content fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-zinc-700 bg-zinc-900 p-5 shadow-2xl sm:p-6">
+        <AlertDialog.Content className="battle-dialog-content fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 deck-panel p-5 shadow-2xl sm:p-6">
           <div className="flex items-start gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-red-800 bg-red-950 text-xl" aria-hidden="true">
-              ⚑
+              <Flag size={20} />
             </div>
             <div>
               <AlertDialog.Title className="text-lg font-bold text-zinc-100">

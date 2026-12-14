@@ -8,7 +8,7 @@
   <a href="https://auth.yahaha.net/">Yahaha Accounts</a>
 </p>
 
-[![Battleship in dark mode with both ocean grids visible](docs/images/battleship-gameplay.png)](https://battleship.yahaha.net/)
+[![Battleship lobby with a fleet at sunset](docs/images/lobby.webp)](https://battleship.yahaha.net/)
 
 | Board | Fleet | Opponents | Languages |
 | :---: | :---: | :---: | :---: |
@@ -17,32 +17,29 @@
 ## Start a battle
 
 1. Choose your callsign. It is saved automatically on your device.
-2. Choose **Computer** for an instant solo battle, or **Online** to challenge another player.
-3. For an online battle, send your friend the invite link or six-character room code.
-4. Deploy your fleet from the tactical control panel and open fire.
+2. Choose **Play vs computer** for a solo game or **Create room** to host. Turn off **Public room** for an invite-only match.
+3. To join a friend, follow their link or choose **Join battle** and enter their six-character room code. You can also pick an open battle.
+4. Place your ships manually or choose **Random**, then select **Fleet ready**.
 
 Guests can play immediately. Choose **Sign in / Register** to use your Yahaha account and keep future battle results across devices. The command deck adapts to desktop, tablet, and phone screens.
 
-### Language and appearance
+### Language and sound
 
-The first visit follows your browser language and system appearance. Use the language and theme icons in the lobby or in a room to choose English, Simplified Chinese, System, Light or Dark. You can switch mid-game and keep your fleet, callsign and room. Preferences stay in this browser on this site.
+The globe lets you follow your browser language or choose English or Simplified Chinese. The speaker toggles sound effects for placement, shots and battle results. Both settings are available throughout a game and saved on this device.
 
-<details>
-<summary>Preview the light theme</summary>
-
-![Battleship lobby in light mode](docs/images/daylight.png)
-
-</details>
+The [artwork and sound notes](docs/artwork.md) cover the dark naval theme and the five overhead ship illustrations.
 
 ## How to win
 
 Each captain secretly places five ships across a 10 × 10 ocean grid. During battle, take turns choosing a coordinate in enemy waters.
 
-- **Miss** — the shot lands in open water.
-- **Hit** — the shot strikes part of a ship.
+![The target grid and your own fleet during a battle](docs/images/battle.webp)
+
+- **Miss** — a ring marks open water.
+- **Hit** — a cross marks the damaged section.
 - **Sunk** — every section of that ship has been hit.
 
-The first captain to sink all five enemy ships wins.
+Gold corners mark the latest shot on each grid. The first captain to sink all five enemy ships wins.
 
 ## Your fleet
 
@@ -54,7 +51,7 @@ The first captain to sink all five enemy ships wins.
 | Destroyer | 3 cells |
 | Submarine | 2 cells |
 
-Ships can be placed horizontally or vertically, but they cannot overlap or extend beyond the grid. Each class has its own detailed overhead silhouette, so your fleet stays readable at a glance. Use **Random** when you want to deploy a full fleet instantly.
+Place each ship horizontally or vertically within the grid. Leave at least one empty square between ships, including diagonally. The dots under each ship show its length. Use the arrow keys to move the cursor, Space to rotate and Enter to place a ship.
 
 ## Battle pace
 
@@ -72,18 +69,17 @@ In a computer battle, Admiral CPU searches the ocean and follows up around a suc
 
 The status line reports the result of each turn.
 
-- **General quarters** — all hands prepare for battle.
 - **Fire at will** — choose any untouched sector and open fire.
 - **Direct hit** — your shot struck an enemy ship.
 - **Shot fell wide** — your shot landed in open water.
-- **Target locked** — with shot confirmation enabled, choose the same sector again to fire.
+- **Locked** — with shot confirmation enabled, choose the same sector again to fire.
 - **Sent to the bottom** — the enemy fleet has been destroyed.
 
 ## Captain's tips
 
 - Avoid placing every large ship in the same area.
 - After a hit, check adjacent coordinates to discover which way the ship extends.
-- On a phone, swipe sideways through the fleet list during deployment.
+- On a phone, tap once for a preview and tap the same square again to place the ship.
 - Private battles do not appear in the open lobby. Join them with a room code or invite link.
 
 ## Install the app

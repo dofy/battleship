@@ -6,10 +6,9 @@ function subscribe(onChange: () => void) {
 }
 function snapshot() {
   const { lang, dataset } = document.documentElement
-  return [lang, dataset.language, dataset.theme, dataset.color].join('/')
+  return [lang, dataset.language].join('/')
 }
 export function usePreferences() {
   useSyncExternalStore(subscribe, snapshot)
-  const { lang, dataset } = document.documentElement
-  return { lang, color: dataset.color === 'light' ? ('light' as const) : ('dark' as const) }
+  return { lang: document.documentElement.lang }
 }

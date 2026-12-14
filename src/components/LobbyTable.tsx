@@ -1,39 +1,36 @@
 import { tr } from '../lib/language'
 import type { LobbyRoom } from '../shared/types'
+import { FleetIcon } from './Insignia'
 import { Button } from './ui/button'
 
 interface LobbyTableProps {
   rooms: LobbyRoom[]
   onJoin: (roomId: string) => void
+  disabled: boolean
 }
 
-export default function LobbyTable({ rooms, onJoin }: LobbyTableProps) {
-  if (!rooms?.length) {
+export default function LobbyTable({ rooms, onJoin, disabled }: LobbyTableProps) {
+  if (!rooms.length) {
     return (
-      <div className="flex flex-col items-center justify-center py-8 text-zinc-400">
-        <div className="mb-1.5 text-3xl" aria-hidden="true">🌊</div>
-        <p className="text-sm">{tr('No open challenges on the horizon', '暂时没有公开对局')}</p>
+      <div className="flex items-center gap-3 py-4 text-sm text-zinc-300">
+        <FleetIcon type="join" />
+        <p>{tr('No rooms open yet. Create one to invite a friend.', '暂无公开对局，可创建房间邀请好友。')}</p>
       </div>
     )
   }
   return (
-    <div className="space-y-2">
-      {rooms.map(r => (
-        <div key={r.id} className="flex flex-col gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2.5 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between">
+    <ul className="max-h-48 space-y-2 overflow-y-auto p-1">
+      {rooms.map(room => (
+        <li key={room.id} className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <span className="text-sm text-zinc-200">{r.hostNickname}</span>
-            <span className="ml-2 font-mono text-xs tracking-widest text-zinc-400">{r.id}</span>
+            <p className="truncate">{room.hostNickname}</p>
+            <span className="text-xs tracking-widest text-zinc-300">{room.id}</span>
           </div>
-          <div className="flex items-center justify-between gap-3 min-[440px]:justify-end">
-            <span className="whitespace-nowrap text-xs text-emerald-500">{tr('● Waiting', '● 等待加入')}</span>
-            <Button
-              onClick={() => onJoin(r.id)}
-            >
-              {tr('Join', '加入')}
-            </Button>
-          </div>
-        </div>
+          <Button variant="outline" disabled={disabled} onClick={() => onJoin(room.id)}>
+            {tr('Join', '加入')}
+          </Button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
